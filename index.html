@@ -5376,8 +5376,13 @@ function psalmNext(excludeId){
   let p, from;
   if(!last){ p = 1; from = 1; }
   else { const e = last.r[last.r.length-1]; if(e.to < psalmLen(e.p)){ p = e.p; from = e.to + 1; } else { p = e.p % 150 + 1; from = 1; } }
+  // A long psalm is read in the same passages as the reading plan (bible/sections.json:
+  // Psalm 68 → 1–10, 11–23, 24–35); a psalm left partway finishes its passage first.
+  // Without that file, a whole psalm (and Psalm 119 in its 8-verse stanzas).
   let to = psalmLen(p);
-  if(p === 119) to = Math.min(176, Math.ceil(from / 8) * 8);
+  const secs = _rpSections && _rpSections[PSALMS_FILE];
+  if(secs){ const nx = secs.split(' ').map(x => x.split(':').map(Number)).filter(([c, v]) => c === p && v > from).map(([, v]) => v).sort((a, b) => a - b)[0]; if(nx) to = nx - 1; }
+  else if(p === 119) to = Math.min(176, Math.ceil(from / 8) * 8);
   const whole = from === 1 && to === psalmLen(p);
   return { last, p, from, to, whole, ref: whole ? `Psalm ${p}` : `Psalm ${p}:${from}–${to}`,
     label: whole ? `Psalm ${p}` : (p !== 119 && from > 1 ? `Continue Psalm ${p} from v. ${from}` : `Psalm ${p}:${from}–${to}`) };
@@ -5399,9 +5404,16 @@ function fieldGuideHTML(text, targetId){
 }
 function pfSync(ta){ ta.closest('.pf-row')?.classList.toggle('has-text', !!ta.value.trim()); }
 function psalmTrackRefresh(){ const el = document.getElementById('psalm-track'), ta = document.getElementById('dp-passage'); if(el && ta) el.innerHTML = psalmTrackHTML(ta.value); }
-function psalmUseNext(){
+// "Ref — text", like the Morning reading, so the psalm is there to read.
+async function psalmNextFilled(excludeId){
+  await rpLoadSections();
+  const n = psalmNext(excludeId);
+  try { const md = await fetchBibleFile(PSALMS_FILE); const t = bibleVerses(md, n.p).filter(v => v.n >= n.from && v.n <= n.to).map(v => v.text).join(' '); if(t) return `${n.ref} — ${t}`; } catch(e){}
+  return n.ref;
+}
+async function psalmUseNext(){
   const ta = document.getElementById('dp-passage'); if(!ta) return;
-  ta.value = psalmNext(dpSession?.id).ref; ta.dispatchEvent(new Event('input', { bubbles:true })); psalmTrackRefresh(); ta.focus();
+  ta.value = await psalmNextFilled(dpSession?.id); ta.dispatchEvent(new Event('input', { bubbles:true })); autoGrow(ta); psalmTrackRefresh(); ta.focus();
 }
 // Insert from Bible on the Psalm screen opens at the suggested reading.
 function psalmOpenBible(){
@@ -8970,6 +8982,7 @@ async function dpStart(planKey){
   };
   _carryEveOpen = false;   // the carried line opens folded each session
   if(_pendingPassage && steps.meditation){ steps.meditation.passage = _pendingPassage; _pendingPassage = null; }
+  else if(steps.psalm && !steps.psalm.reference){ steps.psalm.reference = await psalmNextFilled(dpSession.id); }   // Evening opens on tonight's psalm
   else if(steps.meditation && rpBook()){
     const r = await rpToday(rpBook(), dpSession.id);
     if(r){ steps.meditation.passage = `${r.ref} — ${r.text}`; dpSession.reading = { file:r.file, ref:r.ref, next:r.next }; }
@@ -13057,6 +13070,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
     }).catch(err => console.log('Service worker registration failed:', err));
     watchPageVersion();
+    rpLoadSections().then(() => { if(document.getElementById('psalm-track')) psalmTrackRefresh(); });
   });
 }
 // Second net for updates: an installed iPhone app resumes the page it already
