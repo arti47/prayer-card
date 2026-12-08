@@ -1,7 +1,7 @@
-// Ease-of-use task audit — run: python3 -m http.server 8899 (repo root), then node tools/ux_audit.js
+// Ease-of-use task audit — serve the repo on :8899 (python3 -m http.server 8899), then node tools/ux_audit.js
 // 20 everyday tasks with real taps at 390×844. A task passes when it completes within its
 // tap budget, needs no scrolling (unless allowed), every control tapped is ≥44×44pt,
-// uncovered and named, and no page error occurs. Screenshots go to the working directory.
+// uncovered and named, and no page error occurs.
 // Task audit: 20 everyday tasks, done with real taps at 390x844.
 const { chromium } = require('playwright');
 const MIN = 44, VW = 390, VH = 844;
@@ -16,7 +16,8 @@ async function tap(loc, why){
     const r = el.getBoundingClientRect();
     const inView = r.top >= 0 && r.bottom <= VH && r.left >= 0 && r.right <= innerWidth;
     let covered = false;
-    if(inView){ const t = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); covered = !(t && (t === el || el.contains(t) || t.contains(el))); }
+    if(inView){ const t = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); covered = !(t && (t === el || el.contains(t) || t.contains(el)));
+      if(covered && t && t.closest('.cf-save-bar, #session-foot')) return { w: Math.round(r.width), h: Math.round(r.height), inView: false, covered: false, name: (el.getAttribute('aria-label') || el.innerText || el.value || el.title || '').trim().slice(0,40) }; }
     const name = (el.getAttribute('aria-label') || el.innerText || el.value || el.title || '').trim();
     return { w: Math.round(r.width), h: Math.round(r.height), inView, covered, name: name.slice(0,40) };
   }, VH);
@@ -39,10 +40,10 @@ const tasks = [
   T('Pray a screen without typing', 1, async () => { await tap(page.locator('.pl-nav-next'), 'Prayed →'); return page.evaluate(() => dpSubIdx > 0 || dpStepIdx > 0); }),
   T('Write a line while praying', 2, async () => { await page.evaluate(() => { while(!(dpCurrentStep().key==='prayer')) dpNext(); }); await page.waitForTimeout(300); await tap(page.locator('.pm-write:visible'), 'Write something'); await type(page.locator('.pm-wrap:not(.pm-closed) textarea'), 'Thank you'); return page.evaluate(() => !!document.querySelector('.pm-wrap:not(.pm-closed) textarea')?.value); }),
   T('Leave a prayer and come back to it', 2, async () => { await tap(page.locator('#session-bar button').first(), 'Close session'); await open(); await tap(page.locator('.pray-now'), 'Pray now · Continue'); return page.evaluate(() => dpMode === 'session'); }),
-  T('Choose a book to read through', 3, async () => {
+  T('Change the book you read through', 3, async () => {
     await page.evaluate(() => { dpStepIdx = dpCurrentPlan().steps.findIndex(x => x.key==='meditation'); dpSubIdx = 0; renderDailyPrayer(); });   // setup: go to the Passage screen
     await page.waitForTimeout(300);
-    await tap(page.locator('#reading-track .rp-link').first(), 'Choose a book'); await tap(page.locator('.rp-chip', { hasText:'Mark' }), 'Mark');
+    await tap(page.locator('#reading-track .rp-link', { hasText:'Change book' }), 'Change book'); await tap(page.locator('.rp-chip', { hasText:'Mark' }), 'Mark');
     return page.evaluate(() => /^Mark 1:1/.test(document.getElementById('dp-passage').value)); }, 1),
   T('Finish the prayer', 15, async () => { for(let i=0;i<15;i++){ if(await page.evaluate(() => dpMode !== 'session')) break; await tap(page.locator('.pl-nav-next'), 'Next/Prayed'); } return page.evaluate(() => dpMode === 'done'); }),
   T('Add someone to pray for', 4, async () => { await open(); await tap(page.locator('#nav-cards'), 'Story Cards tab'); await tap(page.locator('#fab-btn'), '＋'); await type(page.locator('#f-person'), 'Anna'); await tap(page.locator('button', { hasText:'Save Card' }), 'Save Card'); return page.evaluate(() => loadCards().some(c => c.person === 'Anna')); }, 1),

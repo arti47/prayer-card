@@ -3022,6 +3022,12 @@
   .carry-link { margin: 0; }
   .switch-row { min-height: 44px; }
   .silence-seg .silence-pill { min-height: 44px; }
+  /* Persona simulation: the walkthrough's ‹ › ✓, the tour's buttons and Start here's
+     actions also reach 44pt; Save Card rides the foot of its sheet, always in reach. */
+  .wn-btn, body .wn-btn { width: 44px; height: 44px; }
+  .tut-btn-back, .tut-btn-next, .tut-btn-skip, .g-step-btn { min-height: 44px; }
+  .cf-save-bar { position: sticky; bottom: -40px; margin: 14px -20px -40px; padding: 12px 20px calc(52px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--border-soft); z-index: 3; display: flex; gap: 10px; }
+  .cf-save-bar .btn { margin: 0; flex: 1; }
   .sv-pen { width: 44px; height: 44px; margin-top: -12px; margin-bottom: -12px; }
 </style>
 </head>
@@ -3242,8 +3248,8 @@
     <div class="cf-starters" data-for="f-persp-trust"></div>
     <p class="hint">“Father, because you are ___, I will trust you with ___.”</p>
     </div>
-    <button class="btn btn-primary" onclick="saveCard()">Save Card</button>
-    <button class="btn btn-secondary" onclick="closeModal('modal-new')">Cancel</button>
+    <div class="cf-save-bar"><button class="btn btn-primary" onclick="saveCard()">Save Card</button>
+    <button class="btn btn-secondary" onclick="closeModal('modal-new')">Cancel</button></div>
   </div>
 </div>
 
@@ -5459,7 +5465,10 @@ const RP_END = /[.?!][’”'")\]]*$/;
 const RP_BEGIN = ['Bible_41_Mark', 'Bible_43_John', 'Bible_50_Philippians', 'Bible_62_I_John'];
 function rpLoad(){ try { return JSON.parse(localStorage.getItem('reading_plan') || '{}') || {}; } catch(e){ return {}; } }
 function rpSave(o){ safeSetItem('reading_plan', JSON.stringify(o)); }
-function rpBook(){ const f = rpLoad().file; return f && _bbFileToNameMap[f] ? f : null; }
+// No book chosen yet → Mark, so even someone who never opens the book list has
+// Scripture every morning from the first day (owner's choice, 2026-12-08).
+const RP_DEFAULT_BOOK = 'Bible_41_Mark';
+function rpBook(){ const f = rpLoad().file; return f && _bbFileToNameMap[f] ? f : RP_DEFAULT_BOOK; }
 function rpLead(text){ return String(text || '').split('\n')[0].split(/\s[—–]\s/)[0].trim(); }
 function rpIsPlan(s){ return !!(s && s.reading && rpLead(s.steps?.meditation?.passage) === s.reading.ref); }
 function rpLastFor(file, excludeId){
