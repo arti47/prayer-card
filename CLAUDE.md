@@ -139,6 +139,9 @@ To unlock full PWA: deploy the folder to GitHub Pages / Netlify / Vercel (free) 
 - ✅ **Christ-anchor close** on every prayer-session Done screen — Weekly Deep Time Done, Daily Prayer Done, and the Story Card walkthrough finish all render a shared `christAnchorBlock()` with a soft ✦, three-line gaze *"Look at Him loving you. / Look at Him dying for you. / Look at Him singing over you."*, and a tappable Zeph 3:17 reference that opens the existing scripture-lookup modal. The contemplative directional close after each prayer session — "Meditate on Jesus, who is the ultimate meditation of God." Auto-save with subtle "· Saved" hint, draft persistence ("Continue draft" button on home), Recent Daily Sessions list. Markdown export (Obsidian / copy / download) parallel to Weekly Deep Time, available on Done screen and past-session view. Records streak day on completion. Stats now show both Daily and Weekly counts. Sorted descending; only shows needs with count ≥ 1. Bar width scales to the most-frequent need; each bar uses the need's identity color. Quietly framed: "Notice what's there. Notice what's not." No score, no goals, no gamification.
 - ✅ **Recent / Calendar / Search on the Daily Prayer home** — ports the Weekly Deep Time home pattern (P3 #12 search + #13 calendar) to Daily Prayer, placed above the recent-sessions list. A `[📋 Recent] [📅 Calendar]` toggle appears once at least one daily session exists. Recent view adds a full-text search box across every step field (passage, meditation questions, all prayer fields, contemplation) with highlighted snippets + the step/field the match came from. Calendar view is a tappable month grid — dots on days you prayed, prev/next month nav, tap a day to filter (tap again to clear). State: `_dpViewMode` / `_dpCalMonth` / `_dpCalSelectedDay` / `_dpSearchQuery`; functions `setDPView` / `dpCalNavMonth` / `dpSelectCalDay` / `renderDPCalendar` / `dpMatchesQuery` / `onDPSearchInput` / `clearDPSearch` / `dpSearchResultHTML` / `renderDPSearchResults`. Reuses the shared `dateKey` / `sessionDateKey` / `makeSnippet` / `highlightMatch` helpers and the `.pl-view-toggle` / `.pl-search-*` / `.pl-cal-*` CSS — daily sessions already carry the same `dateISO`/`date` fields, so no new styles or date plumbing were needed.
 
+### 🙏 Pray mode (2026-12-08)
+- ✅ **Writing is optional; praying is the default.** In Daily Prayer and Weekly Deep Time's six Pray/Listen steps, each screen shows its prompt (instruction, guide points, question, Listen instruction + silence timer) with no box; a quiet *Write something* (`.pm-write`) opens it. The main button reads **Prayed →**, and **Amen** on the last screen. Daily's passage screen keeps *Next →* (choosing a passage isn't a prayer). A box that already holds words is always shown; one opened stays open until you leave the screen (`_pmOpen`, keyed `step.field`). Helper links stay visible — a starter, written prayer or sheet insert into a closed box opens it (capture-phase `input` listener). **Not changed:** Weekly Prepare (reflective writing), the Daily passage field and *Carry this with you* (tap verse parts). Settings → Appearance → **Write as I pray** (`write_mode`, off by default) brings every box back with the old Next / Complete ✓ labels. Leaving a screen unwritten in Pray mode records it in `s.prayed` (`pmMarkPrayed`); past sessions show a quiet *Prayed* under that heading (above ＋ Add), and a session with no writing reads *Prayed* in the home lists, with its steps filled on the Weekly strip. Helpers: `writeMode`, `setWriteMode`, `pmWrap`, `pmOpen`, `pmMarkPrayed`, `pmNextLabel`.
+
 ### 🎨 Presentation layer (P10, 2026-09-28)
 - ✅ **Drawn icon set** — ~30 inline SVG glyphs at one stroke weight inheriting `currentColor` (`ICON`, `hydrateIcons()`), replacing every emoji doing interface duty: nav, category chips, plan marks, view toggles, repeated inline buttons, both FABs, theme buttons and section headings. `CAT_LABELS` is plain text (so Markdown export carries no markup) and `catChip()` renders the icon. Decorative marks inside prose keep their emoji.
 - ✅ **Warm-family palette** — the step, heart-need, emotion-wheel and category colours are desaturated toward the warm base with hue preserved and every value contrast-guarded to 4.5:1. `DARK_TWIN` + `idc()` give inline data colours a dark-ground partner.
@@ -343,6 +346,7 @@ Measured across 70+ states in light/dark at 390px, 320px Large and 768px, plus a
     contemplation:{ text }
   },
   prayedCards: [<cardId>],
+  prayed?: ['step.field'],          // screens prayed without writing (Pray mode)
   edited?: { 'step.field': ISO },   // when an entry was changed afterwards (past-session ✎)
   completed
 }
@@ -361,6 +365,7 @@ screen within the step; absent on drafts saved before that, and read as 0).
   linkedCards: [<cardId>],          // array of prayer_card ids referenced by this session
   previousSessionId,                // optional — set when this session was started via "Pray this again"
   edited?,                          // { 'step.field': ISO } — entries changed afterwards (past-session ✎)
+  prayed?,                          // ['come.prayer', 'come.listen', …] — prayed without writing (Pray mode)
   completed,
   steps: {
     prepare: { circumstances, feelings, mapping, heartNeeds: [<key>], emotions: [{core, secondary, tertiary}] },  // heartNeeds: HEART_NEEDS keys · emotions: 3-level wheel selections
@@ -395,7 +400,7 @@ Array of `Date.toDateString()` strings — days the user finished daily prayer o
 In Backup & Restore (per day: backup's line wins, notes merged by id); cleared by Reset All Data.
 
 ### UI keys (P18)
-`seen_instr` (no longer read since 2026-10-06; may linger in old installs), `bb_last` (`{file, chapter}` last read in the Bible), `palette` (colour-scheme key) and `palette_css` (its generated CSS, for the pre-paint bootstrap). Preferences only; not in backups.
+`write_mode` ('on' = Write as I pray; default off = Pray mode), `seen_instr` (no longer read since 2026-10-06; may linger in old installs), `bb_last` (`{file, chapter}` last read in the Bible), `palette` (colour-scheme key) and `palette_css` (its generated CSS, for the pre-paint bootstrap). Preferences only; not in backups.
 
 ### `bible_bookmarks` (array, newest first)
 ```js
@@ -695,6 +700,15 @@ A full audit of every screen in both themes at 390px, with contrast, tap-target 
 
 **Two contrast pairs still fail as measured, and both are non-text:** `--border` on `--surface` at 1.73:1 is a decorative card edge (raising it to 3:1 makes the app look wireframed), and `--accent2` on `--accent-light` at 2.94:1 is only ever a border colour now — its one text use, the selected verse number, was moved to `--accent` at 5.07:1.
 
+### P20 — Praying without typing (added 2026-12-08)
+
+The owner: the app wasn't drawing them back daily — typing about twelve boxes on a phone felt like homework. Writing became optional across both practices, chosen one question at a time with the owner (Pray mode by default · Daily + Weekly · one screen per part · wording as drafted).
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| 102 | Pray mode | **done** | See §3 *Pray mode*. Prepare, the passage and Carry unchanged. Listen keeps its own screen and timer (§5). |
+| — | One tap to begin (*Pray now*), a Morning reading plan | planned | Offered alongside; not yet chosen. |
+
 ### P19 — Sixth audit pass (added 2026-10-05)
 
 | # | Feature | Status | Notes |
@@ -817,6 +831,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 ## 8. Changelog
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
+
+- **2026-12-08** — **Pray mode** (P20 #102). Daily and Weekly screens now show the prompt with no box; *Write something* opens one, the button reads *Prayed →* (*Amen* at the end). Unwritten screens are recorded as prayed and shown so in past sessions and history. *Write as I pray* in Settings restores the boxes. Weekly Prepare, the passage and Carry unchanged. Checked in Chromium (Morning end to end, Starter, Weekly quick + Prepare, write mode, 320 Large dark); no page errors. The old regression suite was lost with the previous container; a focused test covers this change.
 
 - **2026-10-06** — **Edit past sessions** (roadmap #37). In a past Daily or Weekly session, each entry has a ✎ that opens it as a box with Cancel / Save; blank fields show a faint *＋ Add*; a changed entry shows *edited {date}* (stored as `edited` on the session; the old wording isn't kept). Every text field is covered; feelings, heart needs and invocations aren't. Home lists and today's Carry card refresh after a save. Regression suite +1 (187), all passing.
 - **2026-10-06** — Guide: 16px of space between the *Take the tour* row's divider and the Settings box (it sat flush against the line).

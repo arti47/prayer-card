@@ -1458,6 +1458,12 @@
   .size-btn { display: flex !important; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-3) !important; }
   .size-btn .aa { font-family: var(--serif); line-height: 1.1; }
   .theme-btn.active, .size-btn.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .pm-closed > .pm-body { display: none; }
+  .pm-wrap:not(.pm-closed) > .pm-write { display: none; }
+  .pm-write { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin: 8px 0 0; padding: 6px 2px; background: none; border: 0; color: var(--text3); font-family: var(--serif); font-style: italic; font-size: var(--fs-5); cursor: pointer; }
+  .pm-write svg { width: 15px; height: 15px; flex: none; }
+  .pm-write:hover, .pm-write:focus-visible { color: var(--accent); }
+  .sv-prayed { font-family: var(--serif); font-style: italic; font-size: var(--fs-4); color: var(--text3); margin: 2px 0 4px; }
   .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px !important; font-family: var(--serif); font-size: var(--fs-4); color: var(--text2); text-transform: none; letter-spacing: normal; font-weight: normal; cursor: pointer; }
   .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex: 0 0 auto; }
   .switch input { opacity: 0; width: 0; height: 0; }
@@ -3268,6 +3274,11 @@
         <span class="switch"><input type="checkbox" id="bible-fab-toggle" onchange="setBibleFab(this.checked)"><span class="switch-knob"></span></span>
       </label>
       <p style="font-size:.8rem;color:var(--text3);margin-top:6px">Top-right of every screen, for quick verse lookup and Scripture by feeling. The inline “Insert from Bible” buttons on verse fields stay either way.</p>
+      <label class="switch-row">
+        <span><span data-ico="pen"></span>&#8202;Write as I pray</span>
+        <span class="switch"><input type="checkbox" id="write-mode-toggle" onchange="setWriteMode(this.checked)"><span class="switch-knob"></span></span>
+      </label>
+      <p style="font-size:.8rem;color:var(--text3);margin-top:6px">Show a writing box on every step.</p>
       </div>
       <div class="set-pane" data-pane="export" hidden>
       <h4 class="set-h"><span data-ico="note"></span>Markdown Export</h4>
@@ -6018,6 +6029,59 @@ const CRY_OUT_PHRASES = [
   "Father, I don't know what to say. Meet me here."
 ];
 
+// ── Pray mode ──
+// Typing a dozen boxes on a phone turned prayer into homework. By default each
+// screen now shows its prompt and nothing to fill in: you pray it, aloud or
+// silently, and move on with “Prayed →”. “Write something” opens the box for the
+// day you want it; a box that already holds words is always shown. The Settings
+// switch “Write as I pray” brings every box back. Helpers stay visible — a starter
+// or written prayer inserted into a closed box opens it. A screen left unwritten
+// is remembered on the session as prayed ('step.field' in s.prayed).
+function writeMode(){ return localStorage.getItem('write_mode') === 'on'; }
+function setWriteMode(on){
+  safeSetItem('write_mode', on ? 'on' : 'off');
+  const t = document.getElementById('write-mode-toggle'); if(t) t.checked = on;
+  _pmOpen.clear();
+  if(currentView === 'daily' && dpMode === 'session'){ dpSaveCurrentStep(); renderDailyPrayer(); }
+  if(currentView === 'pl' && plMode === 'session'){ plSaveCurrentStep(); renderPL(); }
+}
+const _pmOpen = new Set();
+function pmWrap(key, value, inner){
+  if(writeMode()) return inner;
+  const open = String(value || '').trim() || _pmOpen.has(key);
+  return `<div class="pm-wrap${open ? '' : ' pm-closed'}" data-pm="${esc(key)}"><button type="button" class="pm-write" onclick="pmOpen(this)">${ICON.pen}Write something</button><div class="pm-body">${inner}</div></div>`;
+}
+function pmOpen(btn){
+  const w = btn.closest('.pm-wrap'); if(!w) return;
+  w.classList.remove('pm-closed'); _pmOpen.add(w.dataset.pm);
+  const ta = w.querySelector('textarea'); if(!ta) return;
+  autoGrow(ta);
+  const root = w.closest('#dp-content, #pl-content'); if(root) fillComposer(root.id);
+  ta.focus();
+}
+document.addEventListener('input', e => {
+  const w = e.target && e.target.closest ? e.target.closest('.pm-wrap.pm-closed') : null;
+  if(w){ w.classList.remove('pm-closed'); _pmOpen.add(w.dataset.pm); autoGrow(e.target); }
+}, true);
+function pmMarkPrayed(rootId, session){
+  if(writeMode() || !session) return;
+  const root = document.getElementById(rootId); if(!root) return;
+  root.querySelectorAll('.pm-wrap').forEach(w => {
+    const ta = w.querySelector('textarea');
+    if(ta && !ta.value.trim()){
+      session.prayed = session.prayed || [];
+      if(!session.prayed.includes(w.dataset.pm)) session.prayed.push(w.dataset.pm);
+    }
+  });
+}
+// The main button's words: “Prayed →”, and “Amen” on the last screen. A screen
+// for choosing the passage isn't a prayer, so it keeps “Next →”.
+function pmNextLabel(isLast, isPassage, writeLabel){
+  if(writeMode()) return writeLabel;
+  if(isLast) return 'Amen';
+  return isPassage ? 'Next →' : 'Prayed →';
+}
+
 // ── Field helpers ──
 // Starters, a written prayer and the cry-out affordance used to stack as three
 // separate blocks beneath every field — four fields to a step meant the same
@@ -8013,7 +8077,7 @@ function showView(name){
   if(name==='daily') renderDailyPrayer();
   if(name==='pl') renderPL();
   if(name==='reflect'){ _heatmapSelectedKey = null; renderReflectBand(); renderStats(); renderReflectSections(); }
-  if(name==='guide'){ renderInstallBlock(); renderGuideStart(); applyTheme(); applyTextSize(); renderPalettePicker(); populateObsidianFields(); const t=document.getElementById('bible-fab-toggle'); if(t) t.checked=bibleFabEnabled(); }
+  if(name==='guide'){ renderInstallBlock(); renderGuideStart(); applyTheme(); applyTextSize(); renderPalettePicker(); populateObsidianFields(); const t=document.getElementById('bible-fab-toggle'); if(t) t.checked=bibleFabEnabled(); const w=document.getElementById('write-mode-toggle'); if(w) w.checked=writeMode(); }
   if(name==='reflect'||name==='guide'){ const h=document.getElementById(name+'-hero'); if(h && !h.innerHTML) h.innerHTML=pageHeroHTML(name==='reflect'?'Reflect':'Guide', name); }
   syncFabPadding();   // after both buttons have settled for this view
   syncHeaderMode();
@@ -8795,6 +8859,7 @@ function dpSubCount(){ return dpSubUnits(dpCurrentStep()).length; }
 function dpClampSub(){ const n=dpSubCount(); if(dpSubIdx>n-1) dpSubIdx=n-1; if(dpSubIdx<0) dpSubIdx=0; }
 
 function dpNext(){
+  pmMarkPrayed('dp-content', dpSession); _pmOpen.clear();
   dpSaveCurrentStep();
   const plan=dpCurrentPlan();
   if(dpSubIdx < dpSubCount()-1){            // still inside this step
@@ -8815,6 +8880,7 @@ function dpNext(){
 }
 
 function dpBack(){
+  _pmOpen.clear();
   if(dpSubIdx > 0){
     dpSaveCurrentStep(); dpSubIdx--; dpSession.subIndex=dpSubIdx; saveDailyDraft(dpSession);
     _dpAnimDir='back'; renderDailyPrayer(); window.scrollTo(0,0); return;
@@ -9199,7 +9265,7 @@ function dpSessionEntryHTML(s){
       if(typeof v === 'string' && v.trim().length > best.length) best = v.trim();
     });
   });
-  const snippet = best ? esc(best.slice(0, 120)) : '<em>Brief session</em>';
+  const snippet = best ? esc(best.slice(0, 120)) : `<em>${(s.prayed||[]).length ? 'Prayed' : 'Brief session'}</em>`;
   return `<div class="history-entry he-row" onclick="viewDailySession('${s.id}')" aria-label="${esc(planTitle)}, ${esc(s.date)}">
     <span class="he-icon" title="${esc(planTitle)}">${planIcon}</span>
     <span class="he-main"><span class="he-line"><span class="he-when">${esc(heWhen(s))}</span><span class="he-snippet">${snippet}</span></span></span>
@@ -9493,7 +9559,7 @@ function renderDPStep(){
           <div class="dp-q-label" style="color:${step.color}">${esc(q.label)}</div>
           <div class="dp-q-prompt">${esc(q.prompt)}</div>
           ${(q.key === 'q_god' || q.key === 'q_praise') ? attrLinkHTML(`dp-q-${q.key}`) : ''}${(q.key === 'q_sin' || q.key === 'q_confess') ? examLinkHTML(`dp-q-${q.key}`) : ''}${(q.key === 'q_need' || q.key === 'q_ask') ? teachLinkHTML(`dp-q-${q.key}`) : ''}
-          <textarea id="dp-q-${q.key}" class="pl-textarea" placeholder="${esc(q.placeholder || 'Jot a few lines…')}">${escTa(saved[q.key]||'')}</textarea>
+          ${pmWrap(`${step.key}.${q.key}`, saved[q.key], `<textarea id="dp-q-${q.key}" class="pl-textarea" placeholder="${esc(q.placeholder || 'Jot a few lines…')}">${escTa(saved[q.key]||'')}</textarea>`)}
         </div>`;
     if(unit.kind === 'field'){
       questionsHTML = '';          // a trailing field screen carries no question set
@@ -9544,7 +9610,7 @@ function renderDPStep(){
       return `<div class="dp-field-row">
         <div class="pl-field-label" style="color:${step.color}">${esc(f.label)}</div>
         ${(step.fields||[]).length > 1 ? fieldGuideHTML(f.focusPrompt, `dp-field-${f.key}`) : ''}
-        <textarea id="dp-field-${f.key}" class="pl-textarea" placeholder="${esc(f.placeholder||'')}"${fpAttr}>${escTa(saved[f.key]||'')}</textarea>
+        ${(ta => f.key === 'carry' ? ta : pmWrap(`${step.key}.${f.key}`, saved[f.key], ta))(`<textarea id="dp-field-${f.key}" class="pl-textarea" placeholder="${esc(f.placeholder||'')}"${fpAttr}>${escTa(saved[f.key]||'')}</textarea>`)}
         ${helperRow(`dp-field-${f.key}`, { chips: starterChips, lib: libCat, cryOut: stepIsPrayerMode, cards: !!f.showCardsButton, attrs: f.key === 'psalmprayer' || step.key === 'wordprayer' || step.key === 'contemplation', exam: f.key === 'dayconfession' || step.key === 'wordprayer', teach: f.key === 'peopleprayed' || f.key === 'heartneeds' || step.key === 'freeprayer' || step.key === 'wordprayer' })}
         ${cardsBtn ? '' : ''}
       </div>`;
@@ -9585,7 +9651,7 @@ function renderDPStep(){
       ${silenceHTML}
       <div class="pl-nav">
         ${(dpStepIdx>0 || dpSubIdx>0) ? `<button onclick="dpBack()">← Back</button>` : '<button style="opacity:.3" disabled>← Back</button>'}
-        <button class="pl-nav-next" onclick="dpNext()">${isLast?'Complete ✓':(split && dpSubIdx < units.length-1 ? 'Next →' : 'Next Step →')}</button>
+        <button class="pl-nav-next" onclick="dpNext()">${pmNextLabel(isLast, unit.kind === 'passage', isLast?'Complete ✓':(split && dpSubIdx < units.length-1 ? 'Next →' : 'Next Step →'))}</button>
       </div>
       <div class="pl-save-exit"><button onclick="dpSaveAndExit()">Save &amp; Exit</button><span id="dp-autosave-hint" class="pl-autosave-hint">· Saved</span></div>
     </div>
@@ -10070,6 +10136,7 @@ function plSubCount(){ return plSubUnits(currentStep()).length; }
 function plClampSub(){ const n=plSubCount(); if(plSubIdx>n-1) plSubIdx=n-1; if(plSubIdx<0) plSubIdx=0; }
 
 function plNext(){
+  pmMarkPrayed('pl-content', plSession); _pmOpen.clear();
   plSaveCurrentStep();
   const steps=getActiveSteps();
   if(plSubIdx < plSubCount()-1){            // still inside this step
@@ -10091,6 +10158,7 @@ function plNext(){
 }
 
 function plBack(){
+  _pmOpen.clear();
   if(plSubIdx > 0){
     plSaveCurrentStep(); plSubIdx--; plSession.subIndex=plSubIdx; saveDraft(plSession);
     _plAnimDir='back'; renderPL(); window.scrollTo(0,0); return;
@@ -10373,7 +10441,7 @@ function summarizeSession(s){
         if(!best || t.length>best.len) best={ text:t, stepTitle:step.title, fieldLabel:lbl, len:t.length };
       });
     }
-    if(stepHasContent) touchedKeys.push(step.key);
+    if(stepHasContent || (s.prayed||[]).some(k => k.startsWith(step.key + '.'))) touchedKeys.push(step.key);
   });
 
   const stepCount=touchedKeys.length;
@@ -10485,7 +10553,7 @@ function renderPLSearchResults(){
 function normalSessionEntryHTML(s){
   const summary = summarizeSession(s);
   return `<div class="history-entry he-row" onclick="viewSession('${s.id}')" aria-label="${esc(s.date)}, ${esc(summary.stats)}">
-    <span class="he-main"><span class="he-line"><span class="he-when">${esc(heWhen(s))}</span><span class="he-snippet">${summary.snippetText ? esc(summary.snippetText) : '<em>Brief session</em>'}</span></span>
+    <span class="he-main"><span class="he-line"><span class="he-when">${esc(heWhen(s))}</span><span class="he-snippet">${summary.snippetText ? esc(summary.snippetText) : `<em>${(s.prayed||[]).length ? 'Prayed' : 'Brief session'}</em>`}</span></span>
     <div class="he-strip" role="img" aria-label="${summary.touchedKeys.length} of ${PL_STEPS.length} steps prayed">
       ${PL_STEPS.map(st=>`<span class="he-seg${summary.touchedKeys.includes(st.key)?' on':''}" style="${idc(st.sc)}" title="${esc(st.label||st.title)}"></span>`).join('')}
     </div></span>
@@ -10574,7 +10642,7 @@ function renderPLStep(el){
       ${onPray ? `<div class="pl-instruction">${step.instruction}</div>${scriptureBlock}${prevListenHTML}` : ''}
       ${onPray ? `
       <div class="pl-field-label" style="color:${step.sc}">${ICON.note} ${step.prayLabel}</div>
-      <textarea id="pl-pray-area" class="pl-textarea" placeholder="Write your prayer here…">${escTa(saved.prayer||'')}</textarea>
+      ${pmWrap(`${step.key}.prayer`, saved.prayer, `<textarea id="pl-pray-area" class="pl-textarea" placeholder="Write your prayer here…">${escTa(saved.prayer||'')}</textarea>`)}
       ${(() => {
         // P8 #53: prayer library button on the 4 Weekly Deep Time prayer steps that
         // map cleanly to Henry's tables. Humble + Forgive deliberately skipped — no
@@ -10587,14 +10655,14 @@ function renderPLStep(el){
         <div class="pl-listen-instruction" style="color:var(--text2)">${step.listenInstruction}</div>
         <div class="silence-widget"></div>
         <div class="pl-field-label" style="color:${step.sc}">What do you sense Him saying?</div>
-        <textarea id="pl-listen-area" class="pl-textarea" placeholder="Jot down anything you hear, sense, or notice…">${escTa(saved.listen||'')}</textarea>
+        ${pmWrap(`${step.key}.listen`, saved.listen, `<textarea id="pl-listen-area" class="pl-textarea" placeholder="Jot down anything you hear, sense, or notice…">${escTa(saved.listen||'')}</textarea>`)}
         ${helperRow('pl-listen-area', { cryOut: true, keep: true })}
       </div>
       ${(saved.prayer||'').trim() ? `<div class="dp-recall"><div class="dp-recall-label">${ICON.note}${esc(step.prayLabel)}</div><div class="dp-recall-body">${esc(saved.prayer)}</div></div>` : ''}`}
       <button class="pl-link-btn${linkedCards.length?' has-links':''}" onclick="openLinkCards()">${linkBtnLabel}</button>
       <div class="pl-nav">
         ${(plStepIdx>0||plSubIdx>0)?`<button onclick="plBack()">← Back</button>`:'<button style="opacity:.3" disabled>← Back</button>'}
-        <button class="pl-nav-next" onclick="plNext()">${isLast?'Complete ✓':(plSubIdx<units.length-1?'Next →':'Next Step →')}</button>
+        <button class="pl-nav-next" onclick="plNext()">${pmNextLabel(isLast, false, isLast?'Complete ✓':(plSubIdx<units.length-1?'Next →':'Next Step →'))}</button>
       </div>
       <div class="pl-save-exit"><button onclick="plSaveAndExit()">Save &amp; Exit</button><span id="pl-autosave-hint" class="pl-autosave-hint">· Saved</span></div>
     </div>`;
@@ -10901,7 +10969,8 @@ function svEditedWhen(iso){
 function svEditHTML(kind, s, step, key, labelHTML, cls){
   const val = String(s.steps?.[step]?.[key] || '');
   const k = `${kind}|${s.id}|${step}|${key}`, when = s.edited?.[`${step}.${key}`];
-  if(!val.trim()) return `<div class="sv-block sv-ed sv-blank${cls ? ' ' + cls : ''}" data-k="${k}"><div class="sv-label"><span class="sv-lt">${labelHTML}</span></div><button type="button" class="sv-add" onclick="svEditStart(this)">＋ Add</button></div>`;
+  const prayed = (s.prayed || []).includes(`${step}.${key}`);
+  if(!val.trim()) return `<div class="sv-block sv-ed sv-blank${cls ? ' ' + cls : ''}" data-k="${k}"><div class="sv-label"><span class="sv-lt">${labelHTML}</span></div>${prayed ? '<div class="sv-prayed">Prayed</div>' : ''}<button type="button" class="sv-add" onclick="svEditStart(this)">＋ Add</button></div>`;
   return `<div class="sv-block sv-ed${cls ? ' ' + cls : ''}" data-k="${k}"><div class="sv-label"><span class="sv-lt">${labelHTML}</span>${when ? `<em class="sv-edited">edited ${esc(svEditedWhen(when))}</em>` : ''}<button type="button" class="sv-pen" aria-label="Edit this entry" title="Edit" onclick="svEditStart(this)">${ICON.pen}</button></div><div class="sv-text">${esc(val)}</div></div>`;
 }
 function svFind(k){
@@ -12653,6 +12722,7 @@ function searchWeeklyFor(word){
 function openSettings(pane){
   renderInstallBlock(); applyTheme(); applyTextSize(); renderPalettePicker(); populateObsidianFields();
   const t = document.getElementById('bible-fab-toggle'); if(t) t.checked = bibleFabEnabled();
+  const wm = document.getElementById('write-mode-toggle'); if(wm) wm.checked = writeMode();
   if(pane) setSettingsPane(pane);
   openModal('modal-settings');
 }
