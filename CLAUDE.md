@@ -142,6 +142,11 @@ To unlock full PWA: deploy the folder to GitHub Pages / Netlify / Vercel (free) 
 ### 🙏 Pray mode (2026-12-08)
 - ✅ **Writing is optional; praying is the default.** In Daily Prayer and Weekly Deep Time's six Pray/Listen steps, each screen shows its prompt (instruction, guide points, question, Listen instruction + silence timer) with no box; a quiet *Write something* (`.pm-write`) opens it. The main button reads **Prayed →**, and **Amen** on the last screen. Daily's passage screen keeps *Next →* (choosing a passage isn't a prayer). A box that already holds words is always shown; one opened stays open until you leave the screen (`_pmOpen`, keyed `step.field`). Helper links stay visible — a starter, written prayer or sheet insert into a closed box opens it (capture-phase `input` listener). **Not changed:** Weekly Prepare (reflective writing), the Daily passage field and *Carry this with you* (tap verse parts). Settings → Appearance → **Write as I pray** (`write_mode`, off by default) brings every box back with the old Next / Complete ✓ labels. Leaving a screen unwritten in Pray mode records it in `s.prayed` (`pmMarkPrayed`); past sessions show a quiet *Prayed* under that heading (above ＋ Add), and a session with no writing reads *Prayed* in the home lists, with its steps filled on the Weekly strip. Helpers: `writeMode`, `setWriteMode`, `pmWrap`, `pmOpen`, `pmMarkPrayed`, `pmNextLabel`.
 
+### 📖 Morning reading plan (2026-12-08)
+- ✅ **Read through a book, a short passage a day** — shared by Morning and Starter. Starting either plan fills the Passage box with today's reading as “Ref — text” (a passage from the Bible reader or *Pray this again* still wins). Above the box: *Reading through Mark* with *Read something else* (clears the box; the plan stays put) and *Change book*; before a book is chosen, *Read through a book, a short passage each morning.* + *Choose a book →*; at a book's end, *You’ve finished Mark.* + *Choose the next book →* / *Read Mark again*. The sheet (`#modal-reading`, `openReadingPlan`) — *Read through a book*, *Good places to begin: Mark · John · Philippians · 1 John*, then every book under its Bible section, *At 4:21* beside one read partway, ✓ on the current one. No counts.
+- **How passages are cut** (`rpPortion`): 5–14 verses aiming at 10, ending only on a verse that ends a sentence (`. ? !`, closing quotes allowed, next verse not lowercase), never across a chapter, preferring a break just before a verse that opens a new scene (`RP_OPEN`: *Now…*, *In those days…*, *The next day…*, *Therefore…* etc.). Mark ≈ 72 mornings, John ≈ 93, Philippians 11. Scenes can still split — the bundled text has no paragraph marks.
+- **Position is derived, not stored**: a session filled from the plan carries `s.reading` and counts only while its passage still begins with that reference (`rpIsPlan`), so a passage you chose yourself — or edited afterwards — doesn't move the plan. Preference `reading_plan` = `{file, since:{file:ISO}}`; *Read again* sets `since`. Helpers: `rpLoad/rpSave/rpBook/rpLastFor/rpNextStart/rpToday/readingTrackHTML/rpSomethingElse/rpFillOpen/rpChoose/rpAgain/readingPlanRender`.
+
 ### 🎨 Presentation layer (P10, 2026-09-28)
 - ✅ **Drawn icon set** — ~30 inline SVG glyphs at one stroke weight inheriting `currentColor` (`ICON`, `hydrateIcons()`), replacing every emoji doing interface duty: nav, category chips, plan marks, view toggles, repeated inline buttons, both FABs, theme buttons and section headings. `CAT_LABELS` is plain text (so Markdown export carries no markup) and `catChip()` renders the icon. Decorative marks inside prose keep their emoji.
 - ✅ **Warm-family palette** — the step, heart-need, emotion-wheel and category colours are desaturated toward the warm base with hue preserved and every value contrast-guarded to 4.5:1. `DARK_TWIN` + `idc()` give inline data colours a dark-ground partner.
@@ -347,6 +352,7 @@ Measured across 70+ states in light/dark at 390px, 320px Large and 768px, plus a
   },
   prayedCards: [<cardId>],
   prayed?: ['step.field'],          // screens prayed without writing (Pray mode)
+  reading?: { file, ref, next:{c,v}|null },  // filled from the reading plan (Morning/Starter)
   edited?: { 'step.field': ISO },   // when an entry was changed afterwards (past-session ✎)
   completed
 }
@@ -400,7 +406,7 @@ Array of `Date.toDateString()` strings — days the user finished daily prayer o
 In Backup & Restore (per day: backup's line wins, notes merged by id); cleared by Reset All Data.
 
 ### UI keys (P18)
-`write_mode` ('on' = Write as I pray; default off = Pray mode), `seen_instr` (no longer read since 2026-10-06; may linger in old installs), `bb_last` (`{file, chapter}` last read in the Bible), `palette` (colour-scheme key) and `palette_css` (its generated CSS, for the pre-paint bootstrap). Preferences only; not in backups.
+`write_mode` ('on' = Write as I pray; default off = Pray mode), `reading_plan` (`{file, since}` — the book being read through), `seen_instr` (no longer read since 2026-10-06; may linger in old installs), `bb_last` (`{file, chapter}` last read in the Bible), `palette` (colour-scheme key) and `palette_css` (its generated CSS, for the pre-paint bootstrap). Preferences only; not in backups.
 
 ### `bible_bookmarks` (array, newest first)
 ```js
@@ -707,7 +713,8 @@ The owner: the app wasn't drawing them back daily — typing about twelve boxes 
 | # | Feature | Status | Notes |
 |---|---|---|---|
 | 102 | Pray mode | **done** | See §3 *Pray mode*. Prepare, the passage and Carry unchanged. Listen keeps its own screen and timer (§5). |
-| — | One tap to begin (*Pray now*), a Morning reading plan | planned | Offered alongside; not yet chosen. |
+| 103 | Morning reading plan | **done** | A book you choose, short passages ending at whole sentences with scene-break preference, already filled in, shared with Starter. See §3. |
+| — | One tap to begin (*Pray now*) | planned | Offered alongside; not yet chosen. |
 
 ### P19 — Sixth audit pass (added 2026-10-05)
 
@@ -831,6 +838,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 ## 8. Changelog
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
+
+- **2026-12-08** — **Morning reading plan** (P20 #103). Choose a book; Morning and Starter open with today's passage already in the box — about 10 verses, ending at a whole sentence, preferring a break before a new scene, never across chapters. *Read something else* leaves the plan where it was; *Change book* resumes a book where you left it; a finished book offers the next or reading it again. Position derived from saved sessions (`s.reading`). Checked in Chromium: Mark 1:1–8 → 1:9–13, a custom passage not advancing the plan, all of Philippians in 11 mornings to the finished state, *Read again*; no page errors.
 
 - **2026-12-08** — **Pray mode** (P20 #102). Daily and Weekly screens now show the prompt with no box; *Write something* opens one, the button reads *Prayed →* (*Amen* at the end). Unwritten screens are recorded as prayed and shown so in past sessions and history. *Write as I pray* in Settings restores the boxes. Weekly Prepare, the passage and Carry unchanged. Checked in Chromium (Morning end to end, Starter, Weekly quick + Prepare, write mode, 320 Large dark); no page errors. The old regression suite was lost with the previous container; a focused test covers this change.
 

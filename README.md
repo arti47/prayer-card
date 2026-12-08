@@ -15,6 +15,7 @@ The app is organised around three prayer rhythms plus reflection and a guide, re
 - **🃏 Story Cards** — Track prayers as ongoing stories (from Paul Miller's *A Praying Life*). Each card holds a person or situation, a category, a Scripture anchor, a two-level "ask" (a heart-level change and a desired circumstance), and a "Father's Perspective" line. Add dated story notes over time, mark cards answered, and pray through them one at a time in a walkthrough.
 - **☀️ Daily Prayer** — Three guided plans that share an *Approach → Bible meditation → Prayer → Contemplation* shape:
   - **Morning** (~25 min), **Evening** (~15 min), **Starter** (~15 min).
+  - A reading plan: choose a book and Morning and Starter open with today's short passage already filled in, picking up where you left off.
   - Scriptural invocations, meditation questions and techniques, written-prayer library, and a "pray your story cards" shortcut.
 - **✍️ Weekly Deep Time** — A once-a-week deeper practice (Sunday recommended). Begins with a *Preparing to Pray* reflection, then walks the Lord's Prayer in six steps — **Come · Humble · Ask · Repent · Forgive · Follow** — each with a *Pray* prompt and a *Listen* prompt.
 - **Pray without typing** — In Daily Prayer and Weekly Deep Time each screen shows its prompt with no box to fill: pray it aloud or silently and tap *Prayed →*. *Write something* opens a box when you want one; *Write as I pray* in Settings shows a box on every step.

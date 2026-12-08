@@ -1458,6 +1458,23 @@
   .size-btn { display: flex !important; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-3) !important; }
   .size-btn .aa { font-family: var(--serif); line-height: 1.1; }
   .theme-btn.active, .size-btn.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .rp-track { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 2px 0 8px; font-family: var(--serif); font-size: var(--fs-4); color: var(--text2); }
+  .rp-lead { display: inline-flex; align-items: center; gap: 6px; font-style: italic; }
+  .rp-lead svg { width: 14px; height: 14px; color: var(--accent); flex: none; }
+  .rp-links { display: inline-flex; flex-wrap: wrap; gap: 2px 14px; }
+  .rp-link { background: none; border: 0; padding: 6px 0; min-height: 36px; color: var(--accent); font-family: var(--serif); font-size: var(--fs-4); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .rp-hint { font-family: var(--serif); font-style: italic; color: var(--text2); margin: 2px 0 12px; }
+  .rp-begin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; font-family: var(--serif); font-size: var(--fs-4); color: var(--text3); }
+  .rp-chip { border: 1px solid var(--border); background: var(--accent-light); color: var(--accent); border-radius: var(--r-pill); padding: 7px 14px; min-height: 36px; font-family: var(--serif); font-size: var(--fs-4); cursor: pointer; }
+  .rp-chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .rp-sec { margin-bottom: 14px; }
+  .rp-sec-h { font-family: var(--sans); font-size: var(--fs-2); letter-spacing: .06em; text-transform: uppercase; color: var(--text3); border-left: 3px solid var(--sec); padding-left: 8px; margin-bottom: 6px; }
+  .rp-books { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 10px; }
+  .rp-book { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 8px; background: none; border: 0; border-radius: 8px; text-align: left; font-family: var(--serif); font-size: var(--fs-5); color: var(--text); cursor: pointer; }
+  .rp-book em { font-size: var(--fs-3); color: var(--text3); margin-left: auto; white-space: nowrap; }
+  .rp-book svg { width: 15px; height: 15px; color: var(--accent); flex: none; margin-left: auto; }
+  .rp-book em + svg { margin-left: 4px; }
+  .rp-book.on { background: var(--accent-light); color: var(--accent); }
   .pm-closed > .pm-body { display: none; }
   .pm-wrap:not(.pm-closed) > .pm-write { display: none; }
   .pm-write { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin: 8px 0 0; padding: 6px 2px; background: none; border: 0; color: var(--text3); font-family: var(--serif); font-style: italic; font-size: var(--fs-5); cursor: pointer; }
@@ -3391,6 +3408,12 @@
   </div>
 </div>
 
+<div class="modal-bg" id="modal-reading">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-handle"></div>
+    <div id="reading-sheet"></div>
+  </div>
+</div>
 <div class="modal-bg" id="modal-psalter">
   <div class="modal" style="max-width:520px">
     <div class="modal-handle"></div>
@@ -5384,6 +5407,117 @@ function psalterOpen(p){
   const inPsalm = currentView === 'daily' && dpMode === 'session' && dpCurrentStep && dpCurrentStep()?.key === 'psalm' && document.getElementById('dp-passage');
   closeModal('modal-psalter');
   setTimeout(() => { openBibleBrowser(inPsalm ? 'dp-passage' : undefined); bbJumpTo(PSALMS_FILE, p, v, v); }, 200);
+}
+
+// ══════════ MORNING READING PLAN ══════════
+// Morning and Starter carry on through a book you choose, a short passage a day,
+// so the morning never begins on a blank page. A passage runs about 5–14 verses,
+// stops only where a sentence ends (a verse ending . ? ! whose next verse doesn't
+// start in lowercase), never crosses a chapter, and — where there's a choice —
+// breaks just before a verse that opens a new scene (Now…, In those days…).
+// Where you are is read from saved sessions: a session filled from the plan
+// carries s.reading = {file, ref, next:{c,v}|null}, and counts only while its
+// passage still begins with that reference (so “Read something else”, or an edit
+// afterwards, leaves the plan where it was). reading_plan = {file, since:{file:ISO}};
+// “Read {book} again” sets since[file], so earlier readings of it are set aside.
+const RP_OPEN = /^(Now\b|In those days|After (this|these|that|six|two|three)|On the (next|following|same|third|seventh|first|last) day|The next day|At that time|That (same )?(day|evening|night)|One day|On (one|another) (occasion|Sabbath)|Again (he|Jesus)|Early in the morning|In the morning|Some days|Six days|Two days|Finally\b|I appeal|I urge|Therefore\b)/;
+const RP_END = /[.?!][’”'")\]]*$/;
+const RP_BEGIN = ['Bible_41_Mark', 'Bible_43_John', 'Bible_50_Philippians', 'Bible_62_I_John'];
+function rpLoad(){ try { return JSON.parse(localStorage.getItem('reading_plan') || '{}') || {}; } catch(e){ return {}; } }
+function rpSave(o){ safeSetItem('reading_plan', JSON.stringify(o)); }
+function rpBook(){ const f = rpLoad().file; return f && _bbFileToNameMap[f] ? f : null; }
+function rpLead(text){ return String(text || '').split('\n')[0].split(/\s[—–]\s/)[0].trim(); }
+function rpIsPlan(s){ return !!(s && s.reading && rpLead(s.steps?.meditation?.passage) === s.reading.ref); }
+function rpLastFor(file, excludeId){
+  const since = rpLoad().since?.[file] || '';
+  return loadDailySessions().filter(s => s.id !== excludeId && s.reading?.file === file && (s.dateISO || '') > since && rpIsPlan(s))
+    .sort((a, b) => String(b.dateISO || '').localeCompare(String(a.dateISO || '')))[0] || null;
+}
+// {c, v} to start at, or null when the book is finished
+function rpNextStart(file, excludeId){ const l = rpLastFor(file, excludeId); return l ? l.reading.next : { c:1, v:1 }; }
+function rpEnds(vs, i){ return RP_END.test(vs[i].text) && !(i + 1 < vs.length && /^[a-z]/.test(vs[i + 1].text)); }
+// One passage from chapter c, verse v onward → {file, ref, text, next} or null
+function rpPortion(file, md, c, v){
+  const chCount = bibleChapterCount(md);
+  let vsAll = bibleVerses(md, c), si = vsAll.findIndex(x => x.n >= v);
+  if(si < 0){ c++; if(c > chCount) return null; vsAll = bibleVerses(md, c); si = 0; }
+  const vs = vsAll.slice(si), n = vs.length; if(!n) return null;
+  const LO = 5, TGT = 10, HI = 14;
+  let end = null;
+  if(n <= HI && n <= TGT + 3) end = n - 1;
+  else {
+    let best = 1e9;
+    for(let e = LO - 1; e < Math.min(n, HI); e++){
+      if(!rpEnds(vs, e)) continue;
+      if(n - 1 - e < LO && e !== n - 1) continue;
+      const sc = Math.abs(e + 1 - TGT) - (e + 1 < n && RP_OPEN.test(vs[e + 1].text) ? 6 : 0);
+      if(sc < best){ best = sc; end = e; }
+    }
+    if(end === null){ end = Math.min(n - 1, HI); while(end < n - 1 && !rpEnds(vs, end)) end++; }
+  }
+  const part = vs.slice(0, end + 1), a = part[0].n, b = part[part.length - 1].n;
+  const name = file === PSALMS_FILE ? 'Psalm' : _bbFileToName(file);
+  const next = end + 1 < n ? { c, v: vs[end + 1].n } : (c < chCount ? { c: c + 1, v: 1 } : null);
+  return { file, ref: `${name} ${c}:${a}${b > a ? '–' + b : ''}`, text: part.map(x => x.text).join(' '), next };
+}
+async function rpToday(file, excludeId){
+  const st = rpNextStart(file, excludeId); if(!st) return null;
+  try { return rpPortion(file, await fetchBibleFile(file), st.c, st.v); } catch(e){ return null; }
+}
+function rpCurrentPassage(){ const ta = document.getElementById('dp-passage'); return ta ? ta.value : (dpSession?.steps?.meditation?.passage || ''); }
+function readingTrackHTML(){
+  const file = rpBook();
+  if(!file) return `<div class="rp-track"><span class="rp-lead">Read through a book, a short passage each morning.</span><span class="rp-links"><button type="button" class="rp-link" onclick="openReadingPlan()">Choose a book →</button></span></div>`;
+  const name = _bbFileToName(file);
+  const isPlan = dpSession?.reading?.file === file && rpLead(rpCurrentPassage()) === dpSession.reading.ref;
+  if(!isPlan && !rpNextStart(file, dpSession?.id)){
+    return `<div class="rp-track"><span class="rp-lead">You’ve finished ${esc(name)}.</span><span class="rp-links"><button type="button" class="rp-link" onclick="openReadingPlan()">Choose the next book →</button><button type="button" class="rp-link" onclick="rpAgain()">Read ${esc(name)} again</button></span></div>`;
+  }
+  return `<div class="rp-track"><span class="rp-lead">${ICON.book}Reading through ${esc(name)}</span><span class="rp-links">${isPlan ? `<button type="button" class="rp-link" onclick="rpSomethingElse()">Read something else</button>` : ''}<button type="button" class="rp-link" onclick="openReadingPlan()">Change book</button></span></div>`;
+}
+function readingTrackRefresh(){ const el = document.getElementById('reading-track'); if(el) el.innerHTML = readingTrackHTML(); }
+function rpSomethingElse(){
+  const ta = document.getElementById('dp-passage'); if(!ta) return;
+  ta.value = ''; if(dpSession) delete dpSession.reading;
+  ta.dispatchEvent(new Event('input', { bubbles:true })); autoGrow(ta); readingTrackRefresh(); ta.focus();
+}
+// Fill the open passage field from the plan — only if it's empty or already the plan's.
+async function rpFillOpen(){
+  const ta = document.getElementById('dp-passage'), file = rpBook();
+  if(!ta || !file || !dpSession || dpCurrentStep()?.key !== 'meditation') return;
+  const cur = ta.value.trim();
+  if(cur && !(dpSession.reading && rpLead(cur) === dpSession.reading.ref)) return;
+  const r = await rpToday(file, dpSession.id);
+  if(r){ ta.value = `${r.ref} — ${r.text}`; dpSession.reading = { file, ref:r.ref, next:r.next }; }
+  else { ta.value = ''; delete dpSession.reading; }
+  ta.dispatchEvent(new Event('input', { bubbles:true }));
+  dpSaveCurrentStep(); renderDailyPrayer();
+}
+function rpChoose(file){
+  const o = rpLoad(); o.file = file; rpSave(o);
+  closeModal('modal-reading'); readingTrackRefresh(); rpFillOpen();
+}
+function rpAgain(file){
+  file = file || rpBook(); if(!file) return;
+  const o = rpLoad(); o.file = file; o.since = { ...(o.since || {}), [file]: new Date().toISOString() }; rpSave(o);
+  closeModal('modal-reading'); readingTrackRefresh(); rpFillOpen();
+}
+function openReadingPlan(){ readingPlanRender(); openModal('modal-reading'); }
+function readingPlanRender(){
+  const cur = rpBook(), exclude = dpSession?.id;
+  const row = (name, file) => {
+    const last = rpLastFor(file, exclude), at = last && last.reading.next ? `At ${last.reading.next.c}:${last.reading.next.v}` : '';
+    return `<button type="button" class="rp-book${file === cur ? ' on' : ''}" onclick="rpChoose('${file}')"${file === cur ? ' aria-current="true"' : ''}><span>${esc(name)}</span>${at ? `<em>${at}</em>` : ''}${file === cur ? ICON.check : ''}</button>`;
+  };
+  const groups = BIBLE_SECTIONS.map((sec, gi) => {
+    const from = gi ? BIBLE_SECTIONS[gi - 1].to + 1 : 0;
+    const books = BIBLE_BOOKS_ORDERED.slice(from, sec.to + 1);
+    return `<div class="rp-sec" style="--sec:${sec.color}"><div class="rp-sec-h">${esc(sec.name)}</div><div class="rp-books">${books.map(b => row(b[0], b[1])).join('')}</div></div>`;
+  }).join('');
+  document.getElementById('reading-sheet').innerHTML = `<div class="ps-head">${ICON.book}<h2>Read through a book</h2></div>
+    <p class="rp-hint">A short passage each morning, picking up where you left off.</p>
+    <div class="rp-begin"><span>Good places to begin:</span>${RP_BEGIN.map(f => `<button type="button" class="rp-chip${f === cur ? ' on' : ''}" onclick="rpChoose('${f}')">${esc(_bbFileToName(f))}</button>`).join('')}</div>
+    ${groups}`;
 }
 
 // ══════════ BIBLE BOOKMARKS ══════════
@@ -8776,6 +8910,10 @@ async function dpStart(planKey){
   };
   _carryEveOpen = false;   // the carried line opens folded each session
   if(_pendingPassage && steps.meditation){ steps.meditation.passage = _pendingPassage; _pendingPassage = null; }
+  else if(steps.meditation && rpBook()){
+    const r = await rpToday(rpBook(), dpSession.id);
+    if(r){ steps.meditation.passage = `${r.ref} — ${r.text}`; dpSession.reading = { file:r.file, ref:r.ref, next:r.next }; }
+  }
   dpStepIdx=0; dpSubIdx=0; dpMode='session'; _dpAnimDir='next';
   saveDailyDraft(dpSession);
   renderDailyPrayer();
@@ -9520,9 +9658,9 @@ function renderDPStep(){
     const hasText = !!String(saved[pf.key]||'').trim();
     passageHTML = `<div class="dp-field-row pf-row${hasText ? ' has-text' : ''}">
         <div class="pl-field-label" style="color:${step.color}">${esc(pf.label)}</div>
-        ${isPsalm ? `<div id="psalm-track">${psalmTrackHTML(saved[pf.key])}</div>` : ''}
+        ${isPsalm ? `<div id="psalm-track">${psalmTrackHTML(saved[pf.key])}</div>` : (step.key === 'meditation' ? `<div id="reading-track">${readingTrackHTML()}</div>` : '')}
         <div class="pf-wrap">
-        <textarea id="dp-passage" class="pl-textarea" placeholder="${esc(pf.placeholder)}" data-focus-prompt="The verse or passage you're meditating on — write or paste it here." oninput="pfSync(this)${isPsalm ? ';psalmTrackRefresh()' : ''}">${escTa(saved[pf.key]||'')}</textarea>
+        <textarea id="dp-passage" class="pl-textarea" placeholder="${esc(pf.placeholder)}" data-focus-prompt="The verse or passage you're meditating on — write or paste it here." oninput="pfSync(this)${isPsalm ? ';psalmTrackRefresh()' : ';readingTrackRefresh()'}">${escTa(saved[pf.key]||'')}</textarea>
         <button type="button" class="bb-field-btn" aria-label="Insert from Bible" title="Insert from Bible" onclick="${isPsalm ? 'psalmOpenBible()' : "openBibleBrowser('dp-passage')"}">${ICON.book}<span class="bfb-label">Insert from Bible</span></button>
         </div>
       </div>`;
