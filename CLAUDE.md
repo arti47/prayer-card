@@ -846,6 +846,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-08** — **Version shown at the foot of Settings** (`renderAppVersion`, `#app-version`): *Version {commit} · {date}* (the deploy workflow stamps `APP_BUILD` in index.html, as it stamps `CACHE_NAME` in sw.js), *Offline copy {cache id}* — with *update waiting* when the two differ — and *Passages v{RP_SECTIONS_V}*. Reads *dev* when run locally.
+
 - **2026-12-08** — Fix: **reading plan still showed old passages (Hebrews 1:1–14) on the phone.** The service worker serves non-HTML files cache-first, so the new page code read the previous `sections.json` until the waiting worker took over. The file is now fetched as `bible/sections.json?v=N` (`RP_SECTIONS_V`, matched by `_v` inside the file, written by `tools/gen_sections.py`), falling back to the precached copy offline. **Bump both whenever the file is regenerated.** SW v8. Tested with a stale copy planted in the cache.
 
 - **2026-12-08** — Considered and dropped measuring reading-plan passages in words, or splitting those over 300 words (see §6 P20): neither can tell a long passage from one conversation or vision. Cuts unchanged.

@@ -32,6 +32,8 @@ jobs:
         run: |
           sed -i "s/const CACHE_NAME = 'prayer-journal-[^']*';/const CACHE_NAME = 'prayer-journal-${GITHUB_SHA::7}';/" sw.js
           grep "const CACHE_NAME" sw.js
+          sed -i "s/const APP_BUILD = 'dev';/const APP_BUILD = '${GITHUB_SHA::7}|$(date -u +'%-d %b %Y')';/" index.html
+          grep "const APP_BUILD" index.html
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:

@@ -1481,6 +1481,7 @@
   .pm-write svg { width: 15px; height: 15px; flex: none; }
   .pm-write:hover, .pm-write:focus-visible { color: var(--accent); }
   .sv-prayed { font-family: var(--serif); font-style: italic; font-size: var(--fs-4); color: var(--text3); margin: 2px 0 4px; }
+  .app-version { margin: 18px 0 4px; text-align: center; font-family: var(--sans); font-size: var(--fs-2); line-height: 1.6; color: var(--text3); }
   .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px !important; font-family: var(--serif); font-size: var(--fs-4); color: var(--text2); text-transform: none; letter-spacing: normal; font-weight: normal; cursor: pointer; }
   .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex: 0 0 auto; }
   .switch input { opacity: 0; width: 0; height: 0; }
@@ -3351,6 +3352,7 @@
         <li>When this app is deployed to a real URL, its service worker caches only the app files (HTML, icon, manifest). It does not collect or transmit anything you write.</li>
       </ul>
     </details>
+    <p class="app-version" id="app-version" aria-live="polite"></p>
   </div>
 </div>
 
@@ -12919,7 +12921,20 @@ function openSettings(pane){
   const t = document.getElementById('bible-fab-toggle'); if(t) t.checked = bibleFabEnabled();
   const wm = document.getElementById('write-mode-toggle'); if(wm) wm.checked = writeMode();
   if(pane) setSettingsPane(pane);
+  renderAppVersion();
   openModal('modal-settings');
+}
+// The version you are running, stamped by the deploy (commit · date), and the
+// version kept for offline use (the service worker's cache name). When the two
+// differ an update is still waiting — the cause of stale files before.
+const APP_BUILD = 'dev';
+async function renderAppVersion(){
+  const el = document.getElementById('app-version'); if(!el) return;
+  const [id, date] = APP_BUILD.split('|');
+  let offline = '';
+  try { const k = (await caches.keys()).find(x => x.startsWith('prayer-journal-')); if(k) offline = k.replace('prayer-journal-', ''); } catch(e){}
+  const waiting = offline && id !== 'dev' && offline !== id;
+  el.innerHTML = `Version ${esc(id)}${date ? ' · ' + esc(date) : ''}<br>Offline copy ${esc(offline || '—')}${waiting ? ' · update waiting' : ''} · Passages v${esc(RP_SECTIONS_V)}`;
 }
 function setSettingsPane(k){
   document.querySelectorAll('#rf-settings .set-seg button').forEach(b=>{ const on=b.dataset.pane===k; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
