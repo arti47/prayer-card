@@ -720,6 +720,7 @@ The owner: the app wasn't drawing them back daily — typing about twelve boxes 
 | 102 | Pray mode | **done** | See §3 *Pray mode*. Prepare, the passage and Carry unchanged. Listen keeps its own screen and timer (§5). |
 | 103 | Morning reading plan | **done** | A book you choose, short passages ending at whole sentences with scene-break preference, already filled in, shared with Starter. See §3. |
 | 105 | Reading-plan passages by Bible divisions | **done** | First by BSB headings, then (same day, after research) by agreement of BSB headings/paragraphs, SBL Greek NT paragraphs and Hebrew open/closed paragraphs, at meditative length. Titles not shown. |
+| — | Length by words, or splitting passages over 300 words | **dropped** | Tried 2026-12-08. A word target (110–230) added 24% more days and cut arguments in the letters (Romans 8:9–11 alone). Splitting only passages over 300 words changed 508, helping some (Revelation 2's separate letters, Genesis 1's days) but breaking conversations and visions (Romans 7:21–25, John 18:36–40, Revelation 1:17–20). Owner chose to keep the cuts: a long day stays whole. |
 | 104 | Pray now | **done** | On the sky; plan by the hour (Starter at midday); continues a draft; quiet *You prayed this…* once done. See §3. |
 
 ### P19 — Sixth audit pass (added 2026-10-05)
@@ -844,6 +845,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 ## 8. Changelog
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
+
+- **2026-12-08** — Considered and dropped measuring reading-plan passages in words, or splitting those over 300 words (see §6 P20): neither can tell a long passage from one conversation or vision. Cuts unchanged.
 
 - **2026-12-08** — **Reading-plan passages cut where the traditions agree.** Researched meditative passage length (lectio-divina guides: ~6–15 verses) and open paragraph data. Breaks are now scored across BSB headings and paragraphs, SBL Greek NT paragraphs and the Hebrew text's open/closed paragraphs, and an optimiser picks each chapter's cuts near 6–12 verses: 92% of 3,560 passages within 6–15 (was 80%), 6 over 15 (was 316), 1% of cuts without any paragraph mark (was 9%). Psalm 119 by stanza; Mark 1:1–11 whole. `tools/gen_sections.py` rewritten; Credits line revised (owner-approved shorter wording); SW v7. All 66 books checked: every verse in exactly one passage.
 
