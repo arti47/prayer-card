@@ -114,6 +114,7 @@ def dp_chapter(b,c,vs):
     while j>0: i=prev[j]; out.append((i,j)); j=i
     return out[::-1]
 
+VERSION='3'
 if __name__ == '__main__':
     bs=load(); out={}; L=[]
     for b in bs:
@@ -121,5 +122,6 @@ if __name__ == '__main__':
         for c,vs in b['ch'].items():
             for a,z in dp_chapter(b,c,vs): starts.append(f"{c}:{vs[a][0]}"); L.append(z-a)
         out[b['file']]=' '.join(starts)
+    out['_v']=VERSION   # must match RP_SECTIONS_V in index.html
     json.dump(out,open(ESV_DIR+'/sections.json','w'),separators=(',',':'))
     print('passages',len(L),'median',statistics.median(L),'6-15:',round(100*sum(6<=l<=15 for l in L)/len(L)),'%')

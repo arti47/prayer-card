@@ -5449,10 +5449,16 @@ function rpEnds(vs, i){ return RP_END.test(vs[i].text) && !(i + 1 < vs.length &&
 // holds, per book file, each passage's first verse as "c:v" (~19 KB, cached
 // offline with the books). If it can't be read, the
 // verse-count rule below is used instead.
+const RP_SECTIONS_V = '3';   // bump with every regenerated bible/sections.json (tools/gen_sections.py writes _v)
 let _rpSections = null;
 async function rpLoadSections(){
   if(_rpSections) return _rpSections;
-  try { const r = await fetch('bible/sections.json'); if(!r.ok) throw 0; _rpSections = await r.json(); } catch(e){ _rpSections = null; }
+  // Asked for by version, so a copy cached by an older service worker can't
+  // answer for it (cache-first would otherwise serve the old divisions until the
+  // new worker took over). Offline, the precached unversioned copy is used.
+  for(const u of ['bible/sections.json?v=' + RP_SECTIONS_V, 'bible/sections.json']){
+    try { const r = await fetch(u); if(!r.ok) continue; const d = await r.json(); if(d && d._v === RP_SECTIONS_V || u.indexOf('?') < 0){ _rpSections = d; break; } } catch(e){}
+  }
   return _rpSections;
 }
 function rpSectionPortion(file, md, starts, c, v){

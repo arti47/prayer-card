@@ -4,7 +4,7 @@
 //   • Other static assets → cache-first.
 // Bump CACHE_NAME whenever you want all clients to refresh their cached app shell.
 
-const CACHE_NAME = 'prayer-journal-v7';
+const CACHE_NAME = 'prayer-journal-v8';
 const BIBLE_BOOKS = [
   'Bible_01_Genesis','Bible_02_Exodus','Bible_03_Leviticus','Bible_04_Numbers','Bible_05_Deuteronomy',
   'Bible_06_Joshua','Bible_07_Judges','Bible_08_Ruth','Bible_09_I_Samuel','Bible_10_II_Samuel',
