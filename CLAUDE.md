@@ -312,6 +312,9 @@ Measured across 70+ states in light/dark at 390px, 320px Large and 768px, plus a
 - ✅ **Links** — Story Cards → Answered Prayers and Weekly Review (`goReflect`); Needs of the Heart and the feelings picker → their *Over Time* sections (outside sessions, `sheetFootLink`); Reflect → *Earlier lines*; search also finds Bible bookmarks and written prayers (`openLibraryPrayer`); a Daily calendar day also lists that day's story notes and carried line (`dayExtrasHTML`); a filled cell in Reflect's 12-week strip opens Year at a Glance on that day (`reflectMiniTap`); each *How it works* offers its tour screen (`showTutorial(start)`).
 - ✅ **Defects** — *Before you begin* date wrap; Reflect figures as 3 + 2; Settings switch with icons, fitting at 320px Large; tab labels no longer touch; toasts move to the top while a sheet is open; search dates in the app's style; card toolbar labels balanced; word-cloud and Bible hint contrast; tap targets ≥ 36px; *Sit with it* never opens empty.
 
+### 🧪 Ease-of-use audit (2026-12-08)
+- ✅ `tools/ux_audit.js` — 20 everyday tasks, real taps at 390×844; pass = done within its tap budget, no scrolling, every tapped control ≥ 44×44pt, uncovered, named, no page error. Score 20/20. Re-run after interface changes (serve the repo on :8899 first).
+
 ### 🛠️ Infrastructure
 - ✅ localStorage persistence (`prayer_cards`, `pl_sessions`, `pl_draft`, `streak_days`, `daily_<date>`)
 - ✅ Storage failure handling — all writes go through `safeSetItem()` / `safeRemoveItem()` wrappers. Distinguishes `QuotaExceededError` (storage full) from `SecurityError` (private mode, Brave shields, etc.) and shows a specific toast for each. Toasts are rate-limited to once per 5 seconds so auto-save during a typing burst doesn't flood the user. On app start, `storageAvailable()` does a probe write/remove — if it fails, surfaces a "⚠ Your browser is blocking local storage" warning toast after 800ms.
@@ -845,6 +848,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 ## 8. Changelog
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
+
+- **2026-12-08** — **Ease of use: task audit 30% → 100%.** `tools/ux_audit.js` runs 20 everyday tasks (start/pray/finish a Morning, write a line, resume a draft, choose a book, add a card / note, pray cards, mark answered, search, edit a past entry, Weekly, silence timer, look up / insert a verse, carry a line, text size, writing boxes, backup) with real taps at 390×844, checking completion, tap budget, no scrolling, ≥44×44pt targets, covered/unnamed controls and page errors. Fixes: **session screens widened the page to 405px on phones** (the 18px step slide-in overflowed; the fixed Next bar sat partly off screen) → `overflow-x: clip` on the session containers; every control on those paths raised to 44pt (header icons, session ✕, *Write something*, reading-plan links, carry links/buttons, past-entry ✎ and Save, silence lengths, Bible *Go to* / dock, Settings tabs and switches); *Text size* and the switches moved above the 24 colour schemes in Settings → Appearance. Pray mode, reading-plan and coverage tests still pass.
 
 - **2026-12-08** — **Version shown at the foot of Settings** (`renderAppVersion`, `#app-version`): *Version {commit} · {date}* (the deploy workflow stamps `APP_BUILD` in index.html, as it stamps `CACHE_NAME` in sw.js), *Offline copy {cache id}* — with *update waiting* when the two differ — and *Passages v{RP_SECTIONS_V}*. Reads *dev* when run locally.
 

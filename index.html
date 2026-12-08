@@ -869,6 +869,10 @@
   .pl-prev-text { font-style: italic; font-size: var(--fs-5); color: var(--text2); line-height: 1.6; }
   .btn-repray { background: var(--accent-light); color: var(--accent); border: 1.5px solid var(--accent2); }
 
+  /* A step slides in from 18px aside; unclipped, that brief overflow widened the
+     page on phones (layout 405px on a 390px screen), pushing the fixed Next bar
+     partly off screen. clip, not hidden: it makes no scroll box, so sticky still works. */
+  #dp-content, #pl-content, #daily-content { overflow-x: clip; }
   .pl-nav { display: flex; gap: 10px; margin-top: 18px; }
   .pl-nav button { flex: 1; padding: 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--surface); color: var(--text2); font-family: var(--serif); font-size: var(--fs-5); cursor: pointer; transition: opacity .15s; }
   .pl-nav button:active { opacity: .8; }
@@ -3009,6 +3013,16 @@
   .field-guide { margin: 0 0 12px; }
   .field-guide li { font-size: var(--fs-4); padding-top: 2px; padding-bottom: 2px; }
   .field-guide li.s::before { content: ''; top: .72em; left: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent2); }
+  /* Ease of use (task audit, 2026-12-08): every control on an everyday path is
+     at least 44×44pt — Apple's comfortable minimum for a fingertip. */
+  header .hdr-bible, body.in-session .hdr-bible { width: 44px; height: 44px; }
+  #session-bar button { min-width: 44px; min-height: 44px; }
+  .pm-write, .rp-link, .rp-chip, .carry-link, .carry-add button, .bb-jump-btn, .fh-link,
+  .sv-ed-actions .btn, .set-seg button, .bb-dock .btn, .silence-widget button { min-height: 44px; }
+  .carry-link { margin: 0; }
+  .switch-row { min-height: 44px; }
+  .silence-seg .silence-pill { min-height: 44px; }
+  .sv-pen { width: 44px; height: 44px; margin-top: -12px; margin-bottom: -12px; }
 </style>
 </head>
 <body>
@@ -3285,8 +3299,6 @@
         <button class="theme-btn" data-theme="dark" onclick="setTheme('dark')"><span class="swatch sw-dark" aria-hidden="true"></span><span data-ico="moon"></span>Dark</button>
         <button class="theme-btn" data-theme="auto" onclick="setTheme('auto')"><span class="swatch sw-auto" aria-hidden="true"></span><span data-ico="sparkle"></span>Auto</button>
       </div>
-      <p class="appearance-label">Colour</p>
-      <div id="palette-picker"></div>
       <p class="appearance-label">Text size</p>
       <div class="theme-row">
         <button class="size-btn" data-size="small" onclick="setTextSize('small')"><span class="aa" style="font-size:14px" aria-hidden="true">Aa</span>Small</button>
@@ -3303,6 +3315,8 @@
         <span class="switch"><input type="checkbox" id="write-mode-toggle" onchange="setWriteMode(this.checked)"><span class="switch-knob"></span></span>
       </label>
       <p style="font-size:.8rem;color:var(--text3);margin-top:6px">Show a writing box on every step.</p>
+      <p class="appearance-label">Colour</p>
+      <div id="palette-picker"></div>
       </div>
       <div class="set-pane" data-pane="export" hidden>
       <h4 class="set-h"><span data-ico="note"></span>Markdown Export</h4>
