@@ -3121,7 +3121,7 @@
         <li><strong>Brené Brown</strong> — <em>The Gifts of Imperfection</em>. Two evening prompts take their shape from her daily practice: giving thanks for ordinary, particular moments rather than blessings in general, and naming what we reach for to take the edge off a hard day.</li>
         <li><strong>Search Me, O God</strong> follows the Ten Commandments as the <em>Westminster Larger Catechism</em> (Q. 99–148) uses them for self-examination — the duties each requires as well as the sins it forbids. The questions were written for this app.</li>
         <li><strong>Teach Us to Pray</strong> follows the Lord’s Prayer as the <em>Westminster Larger Catechism</em> (Q. 186–196) explains each petition, alongside the prayers Paul prayed for the churches. The asks were written for this app.</li>
-        <li>Reading-plan passages follow the section headings of the <strong>Berean Standard Bible</strong> (public domain).</li>
+        <li>Reading-plan passages follow where the <strong>Berean Standard Bible</strong>, the <strong>SBL Greek New Testament</strong> (© SBL and Logos, CC BY 4.0) and the <strong>Open Scriptures Hebrew Bible</strong> (CC BY 4.0) mark a new paragraph or section.</li>
         <li><strong>The Attributes of God</strong> follow the classic Reformed division into attributes that are God’s alone and those He shares with us in part, as set out in Wayne Grudem’s <em>Systematic Theology</em> and Herman Bavinck’s <em>Reformed Dogmatics</em>. The one-line descriptions were written for this app.</li>
         <li><strong>English Standard Version (ESV)</strong> — Scripture quotations, the <span data-ico="book"></span>&#8202;Bible browser, and the Scripture-lookup text are from <em>The Holy Bible, English Standard Version® (ESV®)</em>, copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.</li>
       </ul>
@@ -5442,12 +5442,12 @@ function rpLastFor(file, excludeId){
 // {c, v} to start at, or null when the book is finished
 function rpNextStart(file, excludeId){ const l = rpLastFor(file, excludeId); return l ? l.reading.next : { c:1, v:1 }; }
 function rpEnds(vs, i){ return RP_END.test(vs[i].text) && !(i + 1 < vs.length && /^[a-z]/.test(vs[i + 1].text)); }
-// Passages follow the section headings of the Berean Standard Bible (public
-// domain), applied to the bundled ESV: one section a day, a section under 5
-// verses joined to its neighbour (up to 20 together), one over 20 split at a
-// sentence end, and a cut at every chapter start. bible/sections.json holds, per
-// book file, each passage's first verse as "c:v" (generated once from the BSB
-// USFM; ~16 KB, cached offline with the books). If it can't be read, the
+// Passages are cut where independent traditions agree on a break — BSB section
+// headings and paragraphs, SBL Greek NT paragraphs, the Hebrew text's open and
+// closed paragraphs — at sentence ends, about 6–12 verses (rarely past 15), never
+// across a chapter. tools/gen_sections.py works this out once; bible/sections.json
+// holds, per book file, each passage's first verse as "c:v" (~19 KB, cached
+// offline with the books). If it can't be read, the
 // verse-count rule below is used instead.
 let _rpSections = null;
 async function rpLoadSections(){
