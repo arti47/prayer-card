@@ -1479,6 +1479,7 @@
   .rp-book svg { width: 15px; height: 15px; color: var(--accent); flex: none; margin-left: auto; }
   .rp-book em + svg { margin-left: 4px; }
   .rp-book.on { background: var(--accent-light); color: var(--accent); }
+  .dp-gathered .dp-q-row + .dp-q-row, #dp-content .dp-field-row + .dp-field-row { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-soft); }
   .pm-closed > .pm-body { display: none; }
   .pm-wrap:not(.pm-closed) > .pm-write { display: none; }
   .pm-write { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin: 8px 0 0; padding: 6px 2px; background: none; border: 0; color: var(--text3); font-family: var(--serif); font-style: italic; font-size: var(--fs-5); cursor: pointer; }
@@ -9063,14 +9064,19 @@ function dpSubUnits(step){
     const mode = MEDITATION_QUESTIONS[dpSession?.meditationMode] ? dpSession.meditationMode : 'simple';
     const qs = step.questionsField === 'simple-only' ? MEDITATION_QUESTIONS.simple : MEDITATION_QUESTIONS[mode];
     units.push({kind:'passage', label:step.passageField?.label || 'Passage'});
-    qs.forEach(q => units.push({kind:'question', q, label:q.label}));
+    // Pray mode (nothing to write) gathers the questions onto one screen — Morning 11
+    // screens → 6 for someone short on energy. Write as I pray keeps one per screen.
+    if(!writeMode() && qs.length > 1) units.push({kind:'questions', qs, label:'Meditate'});
+    else qs.forEach(q => units.push({kind:'question', q, label:q.label}));
     (step.fields||[]).forEach(f => units.push({kind:'field', f, label:f.label}));
     return units;
   }
-  // Several plain fields (Morning's four prayer moves, Evening's five) split one per screen.
+  // Several plain fields (Morning's four prayer moves, Evening's five) split one per screen —
+  // or, in Pray mode, all on one screen.
   if((step.fields||[]).length > 1){
     if(step.passageField) units.push({kind:'passage', label:step.passageField.label});
-    step.fields.forEach(f => units.push({kind:'field', f, label:f.label}));
+    if(!writeMode()) units.push({kind:'fields', label:step.title});
+    else step.fields.forEach(f => units.push({kind:'field', f, label:f.label}));
     return units;
   }
   return [{kind:'all'}];      // single-field steps are unchanged
@@ -9798,6 +9804,8 @@ function renderDPStep(){
       questionsHTML = '';          // a trailing field screen carries no question set
     } else if(unit.kind === 'passage'){
       questionsHTML = `${toggleHTML}${techLinks}`;
+    } else if(unit.kind === 'questions'){
+      questionsHTML = `<div class="dp-questions dp-gathered">${unit.qs.map(qRow).join('')}</div>`;
     } else if(unit.kind === 'question'){
       // Keep the passage in view while answering about it — same pinned block the
       // focus composer uses, so you are not answering from memory.
@@ -9817,7 +9825,7 @@ function renderDPStep(){
   const stepIsPrayerMode = PRAYER_MODE_STEPS.has(step.key);
   let fieldsHTML = '';
   const fieldsToDraw = unit.kind === 'field' ? [unit.f]
-                     : unit.kind === 'all'   ? (step.fields || [])
+                     : (unit.kind === 'all' || unit.kind === 'fields') ? (step.fields || [])
                      : [];
   if(fieldsToDraw.length){
     fieldsHTML = fieldsToDraw.map(f => {
@@ -9876,8 +9884,8 @@ function renderDPStep(){
       ${dpEmotionsHTML}
       ${passageHTML}
       ${unit.kind === 'field' && unit.f?.key === 'carry' ? carryPickHTML(step, saved)
-        : (unit.kind === 'question' || (split && unit.kind === 'field' && step.passageField) ? dpPassageRecall(step, saved) : '')}
-      ${dpSession.plan === 'evening' && unit.kind === 'field' && unit.f?.key === 'dayconfession' ? carryEveningHTML(sessionDateKey(dpSession)) : ''}
+        : (unit.kind === 'question' || unit.kind === 'questions' || (split && unit.kind === 'field' && step.passageField) ? dpPassageRecall(step, saved) : '')}
+      ${dpSession.plan === 'evening' && ((unit.kind === 'field' && unit.f?.key === 'dayconfession') || (unit.kind === 'fields' && (step.fields||[]).some(f => f.key === 'dayconfession'))) ? carryEveningHTML(sessionDateKey(dpSession)) : ''}
       ${questionsHTML}
       ${(!step.passageField && !step.questionsField && !step.showInvocations && (step.fields||[]).length) ? dpStripHTML((unit.f || step.fields[0]).key) : ''}
       ${fieldsHTML}
