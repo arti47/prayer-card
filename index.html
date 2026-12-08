@@ -2825,6 +2825,11 @@
   .dp-sky-txt { position: relative; text-shadow: 0 1px 6px rgba(0,0,0,.28); }
   .dp-sky .pl-date { opacity: .8; margin-bottom: 2px; }
   .dp-sky h2 { font-size: var(--fs-9); line-height: 1.15; }
+  .pray-now { display: inline-flex; align-items: center; gap: 9px; margin-top: 14px; min-height: 46px; padding: 10px 22px 10px 18px; border: 0; border-radius: var(--r-pill); background: var(--surface); color: var(--accent); font-family: var(--serif); font-size: var(--fs-6); text-shadow: none; box-shadow: 0 2px 10px rgba(0,0,0,.22); cursor: pointer; }
+  .pray-now svg { width: 20px; height: 20px; flex: none; }
+  [data-theme="dark"] .pray-now { background: var(--accent); color: var(--on-accent); }
+  .pray-now:active { transform: scale(.98); }
+  .pray-now-note { margin: 8px 0 0 4px; font-family: var(--serif); font-style: italic; font-size: var(--fs-4); opacity: .9; }
   .pl-banner.dp-sky + * { position: relative; z-index: 1; margin-top: -34px; }
   .pl-banner.dp-sky + .resume-ribbon, .pl-banner.dp-sky + .g-nudge { margin-left: 2px; margin-right: 2px; }
   @media (min-width: 552px) { .pl-banner.dp-sky { border-radius: 0 0 var(--radius) var(--radius); margin-left: 0; margin-right: 0; } }
@@ -9114,6 +9119,18 @@ const PLAN_SCENE = {
   starter: `<svg class="plan-scene" viewBox="0 0 64 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M32 6 C33.6 16 36 18.4 46 20 C36 21.6 33.6 24 32 34 C30.4 24 28 21.6 18 20 C28 18.4 30.4 16 32 6Z"/><path d="M50 9v4M48 11h4M14 28v3M12.5 29.5h3" stroke-linecap="round"/></svg>`
 };
 function suggestedPlan(){ const h = new Date().getHours(); return (h >= 4 && h < 12) ? 'morning' : ((h >= 17 || h < 4) ? 'evening' : null); }
+// Pray now: one tap into the plan for the hour — Morning 4am–noon, Starter
+// noon–5pm, Evening 5pm–4am — or into the draft waiting, if there is one. Once
+// that plan has been prayed today a quiet line says so; the button stays.
+function prayNowPlan(){ const h = new Date().getHours(); return (h >= 4 && h < 12) ? 'morning' : (h >= 12 && h < 17) ? 'starter' : 'evening'; }
+function prayNowHTML(draft){
+  const k = prayNowPlan();
+  const label = draft ? 'Continue' : ({ morning:'Morning', starter:'Starter', evening:'Evening' })[k];
+  const done = draft ? null : loadDailySessions().find(x => x.plan === k && sessionDateKey(x) === dateKey(new Date()));
+  let note = '';
+  if(done){ const h = new Date(done.dateISO || Date.now()).getHours(); note = `You prayed this ${h >= 4 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : 'evening'}.`; }
+  return `<button type="button" class="pray-now" onclick="${draft ? 'dpContinue()' : `dpStart('${k}')`}">${ICON.pray}<span>Pray now · ${label}</span></button>${note ? `<p class="pray-now-note">${note}</p>` : ''}`;
+}
 function planTilesHTML(){
   const P = [['morning','Morning','~25 min','Morning Prayer, about 25 minutes'],['evening','Evening','~15 min','Evening Prayer, about 15 minutes'],['starter','Starter','~15 min','Starter Plan, about 15 minutes']];
   const sug = suggestedPlan();
@@ -9154,7 +9171,8 @@ function renderDPHome(){
     <div class="pull-sky tod-${timeOfDay()}" aria-hidden="true">${skySVG()}<span>${today()}</span></div>
     <div class="pl-banner dp-sky tod-${timeOfDay()}">${skySVG()}
       <div class="dp-sky-txt"><div class="pl-date">${today()}</div>
-      <h2>Daily Prayer</h2></div>
+      <h2>Daily Prayer</h2>
+      ${prayNowHTML(draft)}</div>
     </div>
     ${draft ? resumeRibbonHTML(`${esc(draftPlan?.title||'')} · ${esc(draftStep?.title||'')}`, 'dpContinue()', 'dpDiscardDraft()') : ''}
     ${(!sessions.length && !draft && !loadSessions().length && !loadCards().some(c=>!c.isSample)) ? `<button class="g-nudge" onclick="showView('guide')">${ICON.sparkle}<span>New here? See where to begin</span>›</button>` : ''}
@@ -9162,7 +9180,7 @@ function renderDPHome(){
     <div class="home-cols"><div class="home-a">
     <div class="carry-slot">${carryCardHTML()}</div>
 
-    <p class="section-title">Choose a plan</p>
+    <p class="section-title">Or choose a plan</p>
 
     ${planTilesHTML()}
 

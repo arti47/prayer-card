@@ -142,6 +142,9 @@ To unlock full PWA: deploy the folder to GitHub Pages / Netlify / Vercel (free) 
 ### 🙏 Pray mode (2026-12-08)
 - ✅ **Writing is optional; praying is the default.** In Daily Prayer and Weekly Deep Time's six Pray/Listen steps, each screen shows its prompt (instruction, guide points, question, Listen instruction + silence timer) with no box; a quiet *Write something* (`.pm-write`) opens it. The main button reads **Prayed →**, and **Amen** on the last screen. Daily's passage screen keeps *Next →* (choosing a passage isn't a prayer). A box that already holds words is always shown; one opened stays open until you leave the screen (`_pmOpen`, keyed `step.field`). Helper links stay visible — a starter, written prayer or sheet insert into a closed box opens it (capture-phase `input` listener). **Not changed:** Weekly Prepare (reflective writing), the Daily passage field and *Carry this with you* (tap verse parts). Settings → Appearance → **Write as I pray** (`write_mode`, off by default) brings every box back with the old Next / Complete ✓ labels. Leaving a screen unwritten in Pray mode records it in `s.prayed` (`pmMarkPrayed`); past sessions show a quiet *Prayed* under that heading (above ＋ Add), and a session with no writing reads *Prayed* in the home lists, with its steps filled on the Weekly strip. Helpers: `writeMode`, `setWriteMode`, `pmWrap`, `pmOpen`, `pmMarkPrayed`, `pmNextLabel`.
 
+### 🙏 Pray now (2026-12-08)
+- ✅ **One tap to begin.** A solid button on the Daily home's sky, under *Daily Prayer*: folded hands + *Pray now · Morning* (4am–noon), *· Starter* (noon–5pm) or *· Evening* (5pm–4am) (`prayNowPlan`, `prayNowHTML`); with a draft waiting it reads *Pray now · Continue* and resumes it. Once that plan has been prayed today a quiet line beneath says *You prayed this morning.* / *afternoon* / *evening* (by when it was prayed); the button stays. The tiles below are now headed *Or choose a plan*. Accent-filled in dark mode so it reads on the night sky. With Pray mode and the reading plan, a Morning is: open the app, tap, read, pray.
+
 ### 📖 Morning reading plan (2026-12-08)
 - ✅ **Read through a book, a short passage a day** — shared by Morning and Starter. Starting either plan fills the Passage box with today's reading as “Ref — text” (a passage from the Bible reader or *Pray this again* still wins). Above the box: *Reading through Mark* with *Read something else* (clears the box; the plan stays put) and *Change book*; before a book is chosen, *Read through a book, a short passage each morning.* + *Choose a book →*; at a book's end, *You’ve finished Mark.* + *Choose the next book →* / *Read Mark again*. The sheet (`#modal-reading`, `openReadingPlan`) — *Read through a book*, *Good places to begin: Mark · John · Philippians · 1 John*, then every book under its Bible section, *At 4:21* beside one read partway, ✓ on the current one. No counts.
 - **How passages are cut** (`rpPortion`): 5–14 verses aiming at 10, ending only on a verse that ends a sentence (`. ? !`, closing quotes allowed, next verse not lowercase), never across a chapter, preferring a break just before a verse that opens a new scene (`RP_OPEN`: *Now…*, *In those days…*, *The next day…*, *Therefore…* etc.). Mark ≈ 72 mornings, John ≈ 93, Philippians 11. Scenes can still split — the bundled text has no paragraph marks.
@@ -714,7 +717,7 @@ The owner: the app wasn't drawing them back daily — typing about twelve boxes 
 |---|---|---|---|
 | 102 | Pray mode | **done** | See §3 *Pray mode*. Prepare, the passage and Carry unchanged. Listen keeps its own screen and timer (§5). |
 | 103 | Morning reading plan | **done** | A book you choose, short passages ending at whole sentences with scene-break preference, already filled in, shared with Starter. See §3. |
-| — | One tap to begin (*Pray now*) | planned | Offered alongside; not yet chosen. |
+| 104 | Pray now | **done** | On the sky; plan by the hour (Starter at midday); continues a draft; quiet *You prayed this…* once done. See §3. |
 
 ### P19 — Sixth audit pass (added 2026-10-05)
 
@@ -838,6 +841,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 ## 8. Changelog
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
+
+- **2026-12-08** — **Pray now** (P20 #104). One button on the Daily sky opens the plan for the hour (Morning / Starter / Evening) or continues a draft; *You prayed this morning.* once done; tiles headed *Or choose a plan*. Checked in Chromium at 8am, 2pm and 9pm (light 390, light 320 Large, dark 390); no page errors.
 
 - **2026-12-08** — **Morning reading plan** (P20 #103). Choose a book; Morning and Starter open with today's passage already in the box — about 10 verses, ending at a whole sentence, preferring a break before a new scene, never across chapters. *Read something else* leaves the plan where it was; *Change book* resumes a book where you left it; a finished book offers the next or reading it again. Position derived from saved sessions (`s.reading`). Checked in Chromium: Mark 1:1–8 → 1:9–13, a custom passage not advancing the plan, all of Philippians in 11 mornings to the finished state, *Read again*; no page errors.
 
