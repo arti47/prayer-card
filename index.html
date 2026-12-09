@@ -9649,11 +9649,27 @@ function carryTapPart(i){
 // One slim strip of tabs above the field; a tab unfolds its text in place (capped,
 // scrolls inside). Which tab is open carries from screen to screen.
 let _dpStripOpen = null;
+// Every meditation answer (each under its question) and the carried line, for any
+// Morning/Starter screen after the meditation step. Evening keeps its own mapping.
+function dpAllMeditation(){
+  if(dpMode !== 'session' || !dpSession) return null;
+  const plan = DP_PLANS[dpSession.plan]; if(!plan) return null;
+  const mi = plan.steps.findIndex(s => s.questionsField);
+  if(mi < 0 || dpStepIdx <= mi) return null;
+  const medStep = plan.steps[mi];
+  const data = dpSession.steps?.[medStep.key] || {};
+  const mode = MEDITATION_QUESTIONS[dpSession.meditationMode] ? dpSession.meditationMode : 'simple';
+  const out = [];
+  MEDITATION_QUESTIONS[mode].forEach(q => { const t = (data[q.key]||'').trim(); if(t) out.push({ label:q.label, text:t }); });
+  (medStep.fields||[]).forEach(f => { const t = (data[f.key]||'').trim(); if(t) out.push({ label:f.label, text:t }); });
+  return out;
+}
 function dpStripHTML(fieldKey){
   const passage = dpActivePassage();
-  const carried = dpCarriedAnswers('dp-field-' + fieldKey);
+  const allMed = dpAllMeditation();
+  const carried = allMed || dpCarriedAnswers('dp-field-' + fieldKey);
   if(!passage && !carried.length) return '';
-  const spec = carried.length ? (DP_CARRY[dpSession.plan]||{})[`${dpCurrentStep().key}.${fieldKey}`] : null;
+  const spec = allMed ? {title:'From your meditation'} : carried.length ? (DP_CARRY[dpSession.plan]||{})[`${dpCurrentStep().key}.${fieldKey}`] : null;
   if(_dpStripOpen==='passage' && !passage) _dpStripOpen=null;
   if(_dpStripOpen==='med' && !carried.length) _dpStripOpen=null;
   const ref = passage ? passage.text.split(/\s+[—–-]\s+/)[0] : '';
