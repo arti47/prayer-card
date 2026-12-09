@@ -853,6 +853,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-09** — **Zoom turned off** at the owner's request (reverses the 2026-09-28 choice to keep pinch-to-zoom). Viewport `maximum-scale=1, user-scalable=no`; `html { touch-action: pan-x pan-y }` (scroll only); and, since iOS ignores `user-scalable=no`, `gesturestart/change/end` and two-finger `touchmove` are cancelled. Text size in Settings is the way to enlarge. Ease-of-use audit 20/20.
+
 - **2026-12-08** — **Shorter Daily for lazy days** (P20 #106). In Pray mode the meditation questions share one screen and a step's prayer moves share one screen: Morning 11 → 6 screens, Starter 9 → 7, Evening 7 → 3; *Write as I pray* unchanged. Persona simulation: lazy Morning 12 → 7 taps, older Evening 8 → 4; all six clean; audit 20/20.
 
 - **2026-12-08** — **Persona simulation** (`tools/persona_sim.js`): six kinds of user over 7–30 simulated days. It found that **a lazy or busy user never got Scripture in Morning/Starter** (no book chosen → empty passage every day) → the reading plan now defaults to Mark. Also: Save Card sat below the screen (now a bar fixed at the sheet's foot, `.cf-save-bar`); the walkthrough's ‹ › ✓ (34px), the tour's buttons (43px) and *Start here*'s buttons (40px) raised to 44pt. All six personas clean; ease-of-use audit 20/20.

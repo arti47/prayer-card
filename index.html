@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Prayer Journal</title>
 
 <!-- PWA -->
@@ -1503,10 +1503,10 @@
      16px, and stays zoomed. At Small text the fields came out at 14.4px, so every
      tap into a journal field zoomed in. Fields never go below 16px. */
   html[data-text-size="small"] input, html[data-text-size="small"] textarea, html[data-text-size="small"] select { font-size: 16px !important; }
-  /* Two quick taps (Next, Next; +1, +1; tapping verses) were read as a double-tap
-     zoom. "manipulation" turns that off but keeps pinch-to-zoom for anyone who
-     needs larger text. */
-  html { touch-action: manipulation; }
+  /* No zooming (owner's choice, 2026-12-09): pan-x pan-y allows scrolling only —
+     no double-tap or pinch zoom. Text size in Settings enlarges the app instead.
+     iOS ignores user-scalable=no, so pinch is also stopped via gesturestart below. */
+  html { touch-action: pan-x pan-y; }
   html[data-text-size="medium"] { font-size: 19px; }
   html[data-text-size="large"]  { font-size: 22px; }
 
@@ -8948,6 +8948,9 @@ function carryEveningHTML(key){
 }
 // A day turning over while the app sits open.
 document.addEventListener('visibilitychange', () => { if(!document.hidden) refreshCarryCards(); });
+// No pinch zoom: iOS Safari ignores user-scalable=no, but honours a cancelled gesture.
+['gesturestart','gesturechange','gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 // ══════════ DAILY PRAYER ══════════
 let dpMode='home', dpStepIdx=0, dpSubIdx=0, dpSession=null;
