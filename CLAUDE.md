@@ -853,6 +853,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-09** — Fix: **cross-links between sheets did nothing when the other sheet was already open underneath** (Search me → *He is jealous ›* → *Search me · I First place ›*): `openModal` returned early for an open sheet, so it re-rendered hidden behind. Now an already-open sheet is brought back by closing the sheets above it. Applies to Attributes ↔ Search Me ↔ Teach Us to Pray and any other sheet pair. Audit 20/20.
+
 - **2026-12-09** — **Meditation tab shows everything you wrote.** Owner: on Morning's Prayer screen (all four moves on one page in Pray mode) the *Meditation* tab showed only the Praise answer. On every Morning/Starter screen after the meditation (Prayer, Contemplation, Word/Free Prayer) the tab now lists every meditation answer under its question plus the *Carry this with you* line (`dpAllMeditation`); still folded until tapped. Evening's *Reading* tab and focus mode's per-field carry (`DP_CARRY`) unchanged. Audit 20/20.
 
 - **2026-12-09** — **Zoom turned off** at the owner's request (reverses the 2026-09-28 choice to keep pinch-to-zoom). Viewport `maximum-scale=1, user-scalable=no`; `html { touch-action: pan-x pan-y }` (scroll only); and, since iOS ignores `user-scalable=no`, `gesturestart/change/end` and two-finger `touchmove` are cancelled. Text size in Settings is the way to enlarge. Ease-of-use audit 20/20.

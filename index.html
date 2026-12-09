@@ -8155,7 +8155,15 @@ function unlockBodyScroll(){
 
 function openModal(id){
   const m = document.getElementById(id); if(!m) return;
-  if(m.classList.contains('open')) return;  // already open — don't re-lock
+  if(m.classList.contains('open')){
+    // Already open underneath another sheet (e.g. Search me → He is jealous → Search me ·
+    // I First place): bring it back by closing the sheets above it. Don't re-lock.
+    const z = parseInt(m.style.zIndex || '200', 10);
+    document.querySelectorAll('.modal-bg.open').forEach(om => {
+      if(om !== m && parseInt(om.style.zIndex || '200', 10) > z) closeModal(om.id);
+    });
+    return;
+  }
   // The swipe tip is about step screens; don't let it sit over a sheet's controls.
   const tt = document.getElementById('toast'); if(tt && tt.dataset.hint) tt.classList.remove('show');
   let maxZ = 200;
