@@ -41,8 +41,8 @@ async function buildSeed(){
 
 // ── States: each is code run after a fresh load with the sample data ──
 const S = (name, code) => ({ name, code });
-const dpTo = (plan, n) => `await dpStart('${plan}'); await w(400); for(let i=0;i<${n};i++){ dpNext(); await w(120); }`;
-const plTo = (n, quick) => `${quick?'plStartQuick()':'plStartNew()'}; await w(300); for(let i=0;i<${n};i++){ plNext(); await w(120); }`;
+const dpTo = (plan, n) => `localStorage.removeItem('daily_draft'); localStorage.removeItem('pl_draft'); showView('daily'); await w(200); await dpStart('${plan}'); await w(400); for(let i=0;i<${n};i++){ dpNext(); await w(120); }`;
+const plTo = (n, quick) => `localStorage.removeItem('daily_draft'); localStorage.removeItem('pl_draft'); showView('pl'); await w(200); ${quick?'plStartQuick()':'plStartNew()'}; await w(300); for(let i=0;i<${n};i++){ plNext(); await w(120); }`;
 const STATES = [
   S('Daily home', `showView('daily')`),
   S('Story Cards', `showView('cards')`),
@@ -111,7 +111,9 @@ const STATES = [
 async function load(seed, st){
   await page.evaluate(seed => { localStorage.clear(); for(const k in seed) localStorage.setItem(k, seed[k]); }, seed);
   await page.goto(URL); await page.waitForTimeout(700);
+  if(process.env.VERBOSE) console.log('  load', st.name);
   await page.evaluate(`(async()=>{ const w=ms=>new Promise(r=>setTimeout(r,ms)); ${st.code} })()`);
+  if(process.env.VERBOSE) console.log('  loaded');
   await page.waitForTimeout(600);
 }
 async function candidates(){
@@ -187,11 +189,16 @@ async function snap(){
       if(grp[i]){ seen[grp[i]] = (seen[grp[i]]||0) + 1; if(seen[grp[i]] > 3) continue; }
       if(page.isClosed()){ report([st.name, names[i-1], 'closed the page']); await fresh(); dirty = true; }
       if(dirty){ await load(seed, st); const again = await candidates(); if(again[i] !== names[i]){ report([st.name, names[i], 'could not find it again after reload']); continue; } }
+      if(process.env.VERBOSE) console.log('   ·', i, names[i]);
       const before = await snap(); const ext0 = ext; const e0 = errs.length;
       const url0 = page.url();
       try {
         await page.evaluate(i => { const el = window.__cands[i]; el.scrollIntoView({ block:'center' }); }, i);
         const box = await page.evaluate(i => { const r = window.__cands[i].getBoundingClientRect(); return { x:r.left+r.width/2, y:r.top+r.height/2 }; }, i);
+        const clipped = await page.evaluate(i => { const el = window.__cands[i], r = el.getBoundingClientRect(), x = r.left+r.width/2, y = r.top+r.height/2;
+          for(let a = el.parentElement; a; a = a.parentElement){ const cs = getComputedStyle(a); if(/hidden|clip|auto|scroll/.test(cs.overflow+cs.overflowY)){ const q = a.getBoundingClientRect(); if(x < q.left || x > q.right || y < q.top || y > q.bottom) return true; } if(a.tagName==='DETAILS' && !a.open && !el.closest('summary')) return true; }
+          return false; }, i);
+        if(clipped){ continue; }
         const hit = await page.evaluate(({i,x,y}) => { const el = window.__cands[i], t = document.elementFromPoint(x,y); const ok = !!t && (t===el || el.contains(t) || t.contains(el) || t.closest('label')?.control===el || (el.tagName==='INPUT' && t.closest('label') && t.closest('label').contains(el))); return ok ? true : (t ? (t.id||'')+'.'+String(t.className).slice(0,40)+' '+(t.innerText||'').slice(0,25).replace(/\s+/g,' ') : 'nothing'); }, { i, ...box });
         if(hit === true) await page.mouse.click(box.x, box.y);
         else { report([st.name, names[i], 'covered by ' + hit + ' (tapped through code)']); await page.evaluate(i => window.__cands[i].click(), i); }
