@@ -46,6 +46,8 @@ Prayer App/
 ├── LICENSE            ← license file
 ├── tools/gen_sections.py ← rebuilds bible/sections.json from the BSB section headings
 ├── tools/ux_audit.js, tools/persona_sim.js ← ease-of-use checks (Playwright; serve on :8899)
+├── tools/link_check.js ← taps every control on ~90 screens and sheets; flags ones that do nothing or error
+│                         (node tools/link_check.js [name filter | 0-15 range]; run ranges in parallel)
 ├── bible/             ← 66 markdown files, one per book (full ESV text), plus
 │                         sections.json (reading-plan passage starts, from the BSB).
 │                         Powers the full-Bible Scripture-lookup fallback:
@@ -852,6 +854,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 ## 8. Changelog
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
+
+- **2026-12-10** — **Link check** (`tools/link_check.js`): makes sample data by using the app, opens 88 screens and sheets (homes, Reflect/Guide unfolded, card detail/forms, every sheet, past sessions, every Morning/Starter/Evening/Weekly screen, Done screens, sheets opened from fields, write mode), taps each visible control (three of each kind in long grids), and reports any tap that changes nothing — no screen, sheet, text, field, storage, copy, share, download or file picker — or raises a page error. ~840 controls tapped: no broken links and no page errors. The only flag left is *Add* on an empty thought box, which correctly does nothing. Follows the earlier fix to Search me · I First place.
 
 - **2026-12-09** — Fix: **cross-links between sheets did nothing when the other sheet was already open underneath** (Search me → *He is jealous ›* → *Search me · I First place ›*): `openModal` returned early for an open sheet, so it re-rendered hidden behind. Now an already-open sheet is brought back by closing the sheets above it. Applies to Attributes ↔ Search Me ↔ Teach Us to Pray and any other sheet pair. Audit 20/20.
 

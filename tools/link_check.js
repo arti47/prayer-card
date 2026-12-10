@@ -188,7 +188,9 @@ async function snap(){
     for(let i = 0; i < names.length; i++){
       if(grp[i]){ seen[grp[i]] = (seen[grp[i]]||0) + 1; if(seen[grp[i]] > 3) continue; }
       if(page.isClosed()){ report([st.name, names[i-1], 'closed the page']); await fresh(); dirty = true; }
-      if(dirty){ await load(seed, st); const again = await candidates(); if(again[i] !== names[i]){ report([st.name, names[i], 'could not find it again after reload']); continue; } }
+      if(dirty){ await load(seed, st); const again = await candidates(); if(again[i] !== names[i]){ const j = again.indexOf(names[i]); if(j < 0){ report([st.name, names[i], 'could not find it again after reload']); continue; }
+          await page.evaluate(([i,j]) => { const t = window.__cands[i]; window.__cands[i] = window.__cands[j]; window.__cands[j] = t; }, [i,j]); } }
+      if(!(await page.evaluate(i => window.__cands[i]?.isConnected, i))){ const again = await candidates(); const j = again.indexOf(names[i]); if(j < 0) continue; await page.evaluate(([i,j]) => { window.__cands[i] = window.__cands[j]; }, [i,j]); }
       if(process.env.VERBOSE) console.log('   ·', i, names[i]);
       const before = await snap(); const ext0 = ext; const e0 = errs.length;
       const url0 = page.url();
