@@ -4,7 +4,11 @@
 // copy, share, download or file picker) or throws a page error.
 const { chromium } = require('playwright');
 const URL = 'http://localhost:8899/index.html';
-const FILTER = process.argv[2] || '';
+// argv[2]: a name filter, or a range of state numbers such as 0-20.
+const ARG = process.argv[2] || '';
+const RANGE = /^\d+-\d+$/.test(ARG) ? ARG.split('-').map(Number) : null;
+const FILTER = RANGE ? '' : ARG;
+const pick = (s, i) => RANGE ? (i >= RANGE[0] && i <= RANGE[1]) : s.name.includes(FILTER);
 let page, errs = [], ext = 0;
 
 const CAND = 'button, a[href], [onclick], [role=button], summary, input[type=checkbox], input[type=radio], input[type=file], label[for]';
@@ -122,6 +126,8 @@ async function candidates(){
       const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
       if(r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return;
       if(el.parentElement && el.parentElement.closest(CAND) && !el.matches('input')) return;   // nested inside another control
+      const g = (el.getAttribute('onclick')||'').match(/^\s*([\w.$]+)\s*\(/);
+      el.__grp = g ? g[1] : '';
       out.push((el.getAttribute('aria-label') || el.innerText || el.value || el.title || el.tagName).replace(/\s+/g,' ').trim().slice(0,50));
     }));
     window.__cands = [];
@@ -159,18 +165,26 @@ async function snap(){
     window.open = () => { window.__ext++; return null; };
     document.execCommand = () => { window.__ext++; return true; };
   });
-  page = await ctx.newPage();
-  page.on('pageerror', e => errs.push(e.message));
-  page.on('download', () => ext++); page.on('filechooser', () => ext++); page.on('popup', p => { ext++; p.close(); });
+  const fresh = async () => { page = await ctx.newPage();
+    page.on('pageerror', e => errs.push(e.message));
+    page.on('download', () => ext++); page.on('filechooser', () => ext++); page.on('popup', p => { ext++; p.close(); }); };
+  await fresh();
   const seed = await buildSeed();
   if(errs.length){ console.log('Errors while making sample data:', errs); errs = []; }
   const problems = []; let total = 0;
-  for(const st of STATES.filter(s => s.name.includes(FILTER))){
-    await load(seed, st);
+  const report = p => { problems.push(p); console.log('  ✗', p[0], '·', JSON.stringify(p[1]), '→', p[2]); };
+  for(const st of STATES.filter(pick)){
+    if(page.isClosed()){ report([st.name, '(state)', 'the page had closed after the previous screen']); await fresh(); }
+    try { await load(seed, st); } catch(e){ report([st.name, '(state)', 'could not open: ' + e.message.split('\n')[0]]); continue; }
     const names = await candidates();
+    // Long repeated grids (150 psalms, 66 books): try three of each kind, not all.
+    const grp = await page.evaluate(() => window.__cands.map(e => (e.getAttribute('onclick')||'').match(/^\s*([\w.$]+)\s*\(/)?.[1] || ''));
+    const seen = {};
     let dirty = false;
     for(let i = 0; i < names.length; i++){
-      if(dirty){ await load(seed, st); const again = await candidates(); if(again[i] !== names[i]){ problems.push([st.name, names[i], 'could not find it again after reload']); continue; } }
+      if(grp[i]){ seen[grp[i]] = (seen[grp[i]]||0) + 1; if(seen[grp[i]] > 3) continue; }
+      if(page.isClosed()){ report([st.name, names[i-1], 'closed the page']); await fresh(); dirty = true; }
+      if(dirty){ await load(seed, st); const again = await candidates(); if(again[i] !== names[i]){ report([st.name, names[i], 'could not find it again after reload']); continue; } }
       const before = await snap(); const ext0 = ext; const e0 = errs.length;
       const url0 = page.url();
       try {
@@ -178,19 +192,19 @@ async function snap(){
         const box = await page.evaluate(i => { const r = window.__cands[i].getBoundingClientRect(); return { x:r.left+r.width/2, y:r.top+r.height/2 }; }, i);
         const hit = await page.evaluate(({i,x,y}) => { const el = window.__cands[i], t = document.elementFromPoint(x,y); return !!t && (t===el || el.contains(t) || t.contains(el) || t.closest('label')?.control===el); }, { i, ...box });
         if(hit) await page.mouse.click(box.x, box.y);
-        else { problems.push([st.name, names[i], 'covered by something else (tapped through code)']); await page.evaluate(i => window.__cands[i].click(), i); }
-      } catch(e){ problems.push([st.name, names[i], 'tap failed: ' + e.message.split('\n')[0]]); dirty = true; continue; }
+        else { report([st.name, names[i], 'covered by something else (tapped through code)']); await page.evaluate(i => window.__cands[i].click(), i); }
+      } catch(e){ report([st.name, names[i], 'tap failed: ' + e.message.split('\n')[0]]); dirty = true; continue; }
       await page.waitForTimeout(450);
       total++;
       const after = page.url() !== url0 ? 'nav' : await snap();
-      if(errs.length > e0) problems.push([st.name, names[i], 'page error: ' + errs.slice(e0).join(' / ')]);
-      if(after === before && ext === ext0) problems.push([st.name, names[i], 'nothing happened']);
+      if(errs.length > e0) report([st.name, names[i], 'page error: ' + errs.slice(e0).join(' / ')]);
+      if(after === before && ext === ext0) report([st.name, names[i], 'nothing happened']);
       dirty = after !== before || ext !== ext0;
       if(page.url() !== url0) { await page.goto(URL); dirty = true; }
     }
     process.stdout.write(`${st.name}: ${names.length} controls\n`);
   }
-  console.log(`\nTapped ${total} controls in ${STATES.filter(s => s.name.includes(FILTER)).length} states.`);
+  console.log(`\nTapped ${total} controls in ${STATES.filter(pick).length} states.`);
   console.log(problems.length ? `\n${problems.length} problems:` : '\nNo problems.');
   problems.forEach(p => console.log(' -', p[0], '·', JSON.stringify(p[1]), '→', p[2]));
   await b.close();
