@@ -123,17 +123,19 @@ async function candidates(){
     roots.forEach(root => root.querySelectorAll(CAND).forEach(el => {
       if(!open.length && el.closest('.modal-bg')) return;
       if(el.closest('[hidden]') || el.disabled) return;
+      if(el.closest('#undo-toast:not(.show), #toast:not(.show), #update-toast:not(.show)')) return;
       const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
       if(r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return;
       if(el.parentElement && el.parentElement.closest(CAND) && !el.matches('input')) return;   // nested inside another control
       const g = (el.getAttribute('onclick')||'').match(/^\s*([\w.$]+)\s*\(/);
       el.__grp = g ? g[1] : '';
-      out.push((el.getAttribute('aria-label') || el.innerText || el.value || el.title || el.tagName).replace(/\s+/g,' ').trim().slice(0,50));
+      out.push((el.getAttribute('aria-label') || el.innerText || el.value || el.title || (el.tagName+' '+(el.getAttribute('onclick')||el.className||''))).replace(/\s+/g,' ').trim().slice(0,50));
     }));
     window.__cands = [];
     roots.forEach(root => root.querySelectorAll(CAND).forEach(el => {
       if(!open.length && el.closest('.modal-bg')) return;
       if(el.closest('[hidden]') || el.disabled) return;
+      if(el.closest('#undo-toast:not(.show), #toast:not(.show), #update-toast:not(.show)')) return;
       const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
       if(r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return;
       if(el.parentElement && el.parentElement.closest(CAND) && !el.matches('input')) return;
@@ -190,15 +192,16 @@ async function snap(){
       try {
         await page.evaluate(i => { const el = window.__cands[i]; el.scrollIntoView({ block:'center' }); }, i);
         const box = await page.evaluate(i => { const r = window.__cands[i].getBoundingClientRect(); return { x:r.left+r.width/2, y:r.top+r.height/2 }; }, i);
-        const hit = await page.evaluate(({i,x,y}) => { const el = window.__cands[i], t = document.elementFromPoint(x,y); return !!t && (t===el || el.contains(t) || t.contains(el) || t.closest('label')?.control===el); }, { i, ...box });
-        if(hit) await page.mouse.click(box.x, box.y);
-        else { report([st.name, names[i], 'covered by something else (tapped through code)']); await page.evaluate(i => window.__cands[i].click(), i); }
+        const hit = await page.evaluate(({i,x,y}) => { const el = window.__cands[i], t = document.elementFromPoint(x,y); const ok = !!t && (t===el || el.contains(t) || t.contains(el) || t.closest('label')?.control===el || (el.tagName==='INPUT' && t.closest('label') && t.closest('label').contains(el))); return ok ? true : (t ? (t.id||'')+'.'+String(t.className).slice(0,40)+' '+(t.innerText||'').slice(0,25).replace(/\s+/g,' ') : 'nothing'); }, { i, ...box });
+        if(hit === true) await page.mouse.click(box.x, box.y);
+        else { report([st.name, names[i], 'covered by ' + hit + ' (tapped through code)']); await page.evaluate(i => window.__cands[i].click(), i); }
       } catch(e){ report([st.name, names[i], 'tap failed: ' + e.message.split('\n')[0]]); dirty = true; continue; }
       await page.waitForTimeout(450);
       total++;
       const after = page.url() !== url0 ? 'nav' : await snap();
       if(errs.length > e0) report([st.name, names[i], 'page error: ' + errs.slice(e0).join(' / ')]);
-      if(after === before && ext === ext0) report([st.name, names[i], 'nothing happened']);
+      const wasOn = await page.evaluate(i => { const el = window.__cands[i]; return !!el && (el.classList.contains('on') || el.classList.contains('active') || el.classList.contains('sel') || el.getAttribute('aria-pressed')==='true' || el.getAttribute('aria-selected')==='true' || el.getAttribute('aria-checked')==='true'); }, i).catch(()=>false);
+      if(after === before && ext === ext0 && !wasOn) report([st.name, names[i], 'nothing happened']);
       dirty = after !== before || ext !== ext0;
       if(page.url() !== url0) { await page.goto(URL); dirty = true; }
     }
