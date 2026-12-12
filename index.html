@@ -6977,13 +6977,58 @@ const ATTR_WORDS = { holy:'holy', just:'just', righteous:'just', good:'good', lo
 
 let _atTarget = null, _atOpen = null;
 // targetId: the field "Praise Him for this" writes into (null = reading only).
+// Praise lines and "Where have I seen this?" questions (owner-approved 2026-12-12).
+// A line follows the attribute's opener (Father, you are faithful — ); a question writes its own line, ___ selected.
+const ATTR_PRAISE = {
+  selfexistent: { p:["you need nothing, and you give me everything", "you were before all things, and all things hold together in you", "your life is your own; mine is a gift from you"],
+    q:[["What have I been given today that I did nothing to earn?", "I have nothing you did not give — even ___"], ["Where have I acted as if God needed me to hold things together?", "you do not need me to hold up ___; you hold me"], ["What am I leaning on that cannot hold me up?", "you stand when ___ falls away"]] },
+  eternal: { p:["you were God before the mountains, and you will be God when they are gone", "my days are a breath, but you are from everlasting to everlasting", "you have loved me from before time began"],
+    q:[["What feels urgent today that will not matter in eternity?", "___ will pass, but you remain"], ["What worry about the future can I hand to the One already there?", "you are already in my tomorrow, even ___"], ["Who have I lost that God still holds?", "you hold ___ still, and death does not end your love"]] },
+  unchanging: { p:["you are the same yesterday, today and forever", "your promises do not shift with my moods", "the mercy you showed me at first is the mercy you show me now"],
+    q:[["What has changed in my life that has unsettled me?", "___ has changed, but you have not"], ["Where have I doubted that God still feels toward me as He did?", "your love toward me is the same today, even after ___"], ["What promise did I lean on before that still holds?", "your promise still stands: ___"]] },
+  present: { p:["there is nowhere I can go from your Spirit", "you are here in this room, nearer than my breath", "you are with those I love where I cannot be"],
+    q:[["Where today did I feel alone?", "you were with me even when ___"], ["Who am I worried about that I cannot reach?", "you are with ___ where I cannot be"], ["What place do I dread going to?", "you are already in ___ before I arrive"]] },
+  knowing: { p:["you know me fully and love me still", "you know what I need before I ask", "nothing is hidden from you, and nothing surprises you"],
+    q:[["What am I carrying that no one else knows about?", "you know about ___ and you have not turned away"], ["What do I not understand about what is happening?", "I do not understand ___, but you do"], ["What have I tried to hide from God?", "you already see ___; I bring it into the light"]] },
+  powerful: { p:["nothing is too hard for you", "you spoke and the worlds were made", "you raised Jesus from the dead, and that power is at work in me"],
+    q:[["What feels impossible right now?", "nothing is too hard for you — not even ___"], ["Where has God done what I could not?", "you did what I could not when ___"], ["Where am I relying on my own strength?", "I lay down my strength and lean on yours for ___"]] },
+  sovereign: { p:["nothing slips from your hand", "you work all things for the good of those who love you", "kings and nations are in your hand, and so is my life"],
+    q:[["What is happening that I cannot control?", "you rule over ___ when I cannot"], ["What past hurt has God woven into good?", "you have worked even ___ for good"], ["What plan am I gripping too tightly?", "I open my hands over ___; your will be done"]] },
+  triune: { p:["the Father who sent, the Son who came, the Spirit who lives in me", "you have loved one another from before the world began, and you draw me in", "I pray to the Father, through the Son, by the Spirit"],
+    q:[["Where have I sensed the Father’s care?", "Father, you cared for me in ___"], ["Where has Jesus’ work for me become real lately?", "Jesus, you have been my Saviour in ___"], ["Where has the Spirit nudged, comforted or convicted me?", "Holy Spirit, you moved in me when ___"]] },
+  holy: { p:["you are utterly pure, and the angels cover their faces before you", "you are holy, and you have made me holy in Christ", "there is no darkness in you at all"],
+    q:[["Where did I treat God lightly today?", "I have treated you lightly in ___; you are worthy of awe"], ["What in creation or Scripture has stopped me in awe?", "I saw your holiness in ___"], ["Where is God calling me to be set apart?", "make me holy in ___ as you are holy"]] },
+  just: { p:["you always do what is right", "you see every wrong and will put all things right", "at the cross you were just and the one who justifies"],
+    q:[["What injustice weighs on me?", "you see ___, and you will put it right"], ["Where have I been wronged and want to take revenge?", "I leave ___ in your hands; vengeance is yours"], ["Where have I been unfair to someone?", "forgive me for being unfair to ___"]] },
+  good: { p:["every good gift comes from you", "you are good, and your steadfast love endures forever", "you are good to all, and your mercy is over all you have made"],
+    q:[["What good gift did I receive today?", "thank you for ___"], ["Where have I doubted God’s goodness?", "I have doubted your goodness in ___; you are good"], ["What beauty did I notice today?", "I saw your goodness in ___"]] },
+  loving: { p:["you loved me while I was still a sinner", "nothing can separate me from your love in Christ", "you rejoice over me with singing"],
+    q:[["When did I last feel unloved?", "even when ___, you loved me"], ["Where have I been loved well by others this week?", "thank you for loving me through ___"], ["Who is hard for me to love?", "love ___ through me as you have loved me"]] },
+  merciful: { p:["you have not dealt with me as my sins deserve", "your mercies are new every morning", "you remove my sins as far as the east is from the west"],
+    q:[["What sin am I still carrying shame over?", "you have had mercy on me for ___"], ["Who needs my mercy?", "give me mercy for ___ as you have shown me"], ["Where have I been spared what I deserved?", "you spared me when ___"]] },
+  gracious: { p:["you give me what I could never earn", "by grace I have been saved, through faith, as your gift", "your grace is sufficient for me"],
+    q:[["What blessing have I not earned?", "you gave me ___ though I did not earn it"], ["Where am I trying to earn God’s favour?", "I stop trying to earn ___; it is your gift"], ["Where do I need grace for today?", "your grace is enough for ___"]] },
+  patient: { p:["you are slow to anger and abounding in steadfast love", "you have waited for me to turn, again and again", "you do not give up on me"],
+    q:[["Where has God been patient with me lately?", "you have been patient with me in ___"], ["Who am I impatient with?", "make me patient with ___ as you are with me"], ["What am I waiting for?", "teach me to wait for ___ in your time"]] },
+  faithful: { p:["you have kept every promise you made", "you will finish what you have begun in me", "great is your faithfulness; your mercies never fail"],
+    q:[["Where has God kept a promise to me lately?", "you kept your word to me when ___"], ["What has God carried me through?", "you carried me through ___"], ["Where am I afraid God will let me down?", "you will be faithful in ___ too"]] },
+  true: { p:["you cannot lie, and your word is truth", "Jesus is the way, the truth and the life", "every word you speak will come to pass"],
+    q:[["What lie have I been believing about myself or God?", "I have believed ___; your word says otherwise"], ["Where have I not been honest?", "I have not been honest about ___; make me true"], ["What truth from Scripture do I need to hold on to today?", "your word is true: ___"]] },
+  wise: { p:["your ways are higher than my ways", "you choose the best end and the best way to it", "in Christ are hidden all the treasures of wisdom"],
+    q:[["What decision am I facing?", "give me your wisdom for ___"], ["What do I not understand about God’s ways right now?", "I do not understand ___, but your ways are wise"], ["Where has God’s way turned out better than mine?", "your way was better than mine in ___"]] },
+  jealous: { p:["you will not share me with any idol", "you love me too much to let me go after lesser things", "you want my whole heart, and you are worth it"],
+    q:[["What has taken first place in my heart?", "I have put ___ before you; take first place again"], ["What do I run to for comfort instead of God?", "I run to ___ instead of you; draw me back"], ["What would be hard to give up for God?", "I would find it hard to give up ___; you are worth more"]] },
+  wrath: { p:["you hate evil and will judge it", "Jesus bore your wrath in my place", "there is now no condemnation for those in Christ"],
+    q:[["What evil in the world grieves me?", "you will judge ___; I trust you with it"], ["What sin have I taken lightly?", "I have taken ___ lightly; teach me to hate it as you do"], ["Where do I need to remember that Christ took the judgment?", "Jesus took your wrath for ___; I am free"]] }
+};
+let _atMore = false;
 function openAttributes(targetId, focusKey){
   _atTarget = targetId && document.getElementById(targetId) ? targetId : null;
-  _atOpen = focusKey || null;
+  _atOpen = focusKey || null; _atMore = false;
   attrRender(); openModal('modal-attrs');
   if(focusKey) setTimeout(() => document.querySelector('#attrs-content .at-detail')?.scrollIntoView({ block:'nearest' }), 60);
 }
-function attrTap(key){ _atOpen = _atOpen === key ? null : key; attrRender(); }
+function attrTap(key){ _atOpen = _atOpen === key ? null : key; _atMore = false; attrRender(); }
 function attrInitial(a){ return a.name.replace(/^All-/, '').charAt(0).toUpperCase(); }
 function attrRender(){
   const el = document.getElementById('attrs-content'); if(!el) return;
@@ -6993,6 +7038,7 @@ function attrRender(){
       <h3 class="at-name">${esc(a.name)}</h3>
       <p class="at-line">${esc(a.line)}</p>
       ${a.v.map(([r, t]) => `<div class="at-v"><button type="button" class="at-ref" onclick="attrRead('${r}')">${esc(r)}</button><div class="at-vt">${esc(t)}</div></div>`).join('')}
+      ${attrPraiseHTML(a, target && !card)}
       ${COMMANDMENTS.filter(c => c.attr === a.key).map(c => `<button type="button" class="ex-attr" onclick="openExam(null,'${c.key}')">Search me · ${c.n} ${esc(c.name)} ›</button>`).join('')}
       ${target ? `<button type="button" class="btn btn-primary at-use" onclick="attrUse('${a.key}')">${card ? 'Use this →' : 'Praise Him for this →'}</button>` : ''}
     </div>`;
@@ -7007,6 +7053,29 @@ function attrRender(){
     return `<div class="at-fam"><div class="at-fam-h at-${F.fam}"><span>${F.title}</span><em>${F.sub}</em></div><div class="hn-grid at-grid">${tiles}</div></div>`;
   }).join('');
   el.innerHTML = `<h2 class="at-h">The Attributes of God</h2>${fams}`;
+}
+// The praise lines (showing) and the questions (folded) under an opened attribute.
+// Tappable only when the sheet was opened from a prayer field.
+function attrPraiseHTML(a, tap){
+  const P = ATTR_PRAISE[a.key]; if(!P) return '';
+  const item = (t, kind, i, cls) => `<li${cls ? ` class="${cls}"` : ''}>${tap ? `<button type="button" class="ex-qb" onclick="attrPraise('${a.key}','${kind}',${i})">${esc(t)}</button>` : esc(t)}</li>`;
+  return `<div class="ex-h">Praise Him${tap ? '<em class="ex-tap">Tap one to pray it</em>' : ''}</div>
+      <ul class="pl-prompts field-guide ex-q tp-asks at-praise">${P.p.map((t, i) => item(t, 'p', i, 's')).join('')}</ul>
+      <button type="button" class="ex-more" aria-expanded="${_atMore}" onclick="_atMore=!_atMore;attrRender()">Where have I seen this? ${_atMore ? '‹' : '›'}</button>
+      ${_atMore ? `${tap ? '<div class="ex-h at-seen-h"><em class="ex-tap">Tap one to praise</em></div>' : ''}<ul class="pl-prompts field-guide ex-q">${P.q.map(([q], i) => item(q, 'q', i, 'q')).join('')}</ul>` : ''}`;
+}
+function attrPraise(key, kind, i){
+  const a = GOD_ATTRIBUTES.find(x => x.key === key), P = ATTR_PRAISE[key], ta = _atTarget && document.getElementById(_atTarget);
+  if(!a || !P || !ta) return;
+  const opener = a.opener || `Father, you are ${a.you} — `;
+  const body = kind === 'p' ? P.p[i] : P.q[i] && P.q[i][1]; if(!body) return;
+  const line = (kind === 'q' && key === 'triune' ? body : opener + body) + ' — ';   // Triune's questions each address one Person
+  const cur = ta.value.trim();
+  ta.value = cur ? `${cur}\n${line}` : line;
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  closeModal('modal-attrs');
+  const at = ta.value.lastIndexOf('___'), blank = at >= ta.value.length - line.length ? at : -1;
+  setTimeout(() => { ta.focus(); blank >= 0 ? ta.setSelectionRange(blank, blank + 3) : ta.setSelectionRange(ta.value.length, ta.value.length); }, 200);
 }
 function attrRead(ref){ closeModal('modal-attrs'); lookupInContext(ref); }
 function attrUse(key){
