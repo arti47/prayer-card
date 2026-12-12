@@ -6284,7 +6284,7 @@ function pmMarkPrayed(rootId, session){
   const root = document.getElementById(rootId); if(!root) return;
   root.querySelectorAll('.pm-wrap').forEach(w => {
     const ta = w.querySelector('textarea');
-    if(ta && !ta.value.trim()){
+    if(ta && !taOwnValue(ta).trim()){
       session.prayed = session.prayed || [];
       if(!session.prayed.includes(w.dataset.pm)) session.prayed.push(w.dataset.pm);
     }
@@ -9100,6 +9100,47 @@ async function dpDiscardDraft(){
   showToast('Draft discarded');
 }
 
+// ── Prayer boxes that open holding your meditation (2026-12-12, owner's choice) ──
+// Morning: Praise → Adoration, Confess → Confession, Ask → Petition (Full: God / Sin /
+// Need; Soliloquy → Confession); Thanksgiving opens on a blank to name one mercy.
+// Starter's Word Prayer holds all three answers; Evening's Psalm prayer holds
+// "What stirred you?". A note that doesn't already speak to God gets the move's opener.
+// A box left exactly as filled is not saved (the move reads "Prayed"), so editing the
+// meditation later refills it, and an unfilled Thanksgiving blank is never kept.
+const DP_PREFILL = {
+  morning: {
+    'prayer.adoration':  { med:{ simple:['q_praise'],  full:['q_god']  }, op:'Father, I praise you: ' },
+    'prayer.confession': { med:{ simple:['q_confess'], full:['q_sin'], soliloquy:['soliloquy'] }, op:'Father, I confess: ' },
+    'prayer.petition':   { med:{ simple:['q_ask'],     full:['q_need'] }, op:'Father, I ask: ' },
+    'prayer.thanksgiving': { blank:'Father, thank you for ___ — ' }
+  },
+  starter: {
+    'wordprayer.text': { med:{ simple:['q_praise','q_confess','q_ask'] }, ops:{ q_praise:'Father, I praise you: ', q_confess:'Father, I confess: ', q_ask:'Father, I ask: ' } }
+  },
+  evening: {
+    'prayer.psalmprayer': { field:{ step:'psalm', key:'response' }, op:'Father, from this Psalm: ' }
+  }
+};
+const SPEAKS_TO_GOD = /^\s*(o\s+)?(father|lord|jesus|abba|holy spirit|spirit\b|you\b|your\b|thank you|thanks\b|i praise|i confess|i ask|i thank|i pray|dear\b|my god\b|god,|almighty)/i;
+function dpVoice(text, op){ text = String(text||'').trim(); if(!text) return ''; if(SPEAKS_TO_GOD.test(text)) return text; return /^that\b/i.test(text) ? op.replace(/:\s*$/, ' ') + text : op + text; }
+function dpPrefill(stepKey, fieldKey){
+  if(!dpSession) return '';
+  const spec = (DP_PREFILL[dpSession.plan] || {})[`${stepKey}.${fieldKey}`]; if(!spec) return '';
+  if(spec.blank) return spec.blank;
+  if(spec.field) return dpVoice(dpSession.steps?.[spec.field.step]?.[spec.field.key], spec.op);
+  const plan = DP_PLANS[dpSession.plan], medStep = plan && plan.steps.find(s => s.questionsField);
+  const data = (medStep && dpSession.steps?.[medStep.key]) || {};
+  const mode = MEDITATION_QUESTIONS[dpSession.meditationMode] ? dpSession.meditationMode : 'simple';
+  return (spec.med[mode] || []).map(k => dpVoice(data[k], spec.ops ? spec.ops[k] : spec.op)).filter(Boolean).join('\n\n');
+}
+// What you wrote in a box: a box left exactly as it was pre-filled counts as empty.
+function taOwnValue(el){ return el.dataset && el.dataset.prefill != null && el.value.trim() === el.dataset.prefill.trim() ? '' : el.value; }
+// Tapping a box still holding its pre-filled blank selects the ___, so typing fills it.
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if(!t || t.tagName !== 'TEXTAREA' || t.dataset.prefill == null || t.value.trim() !== t.dataset.prefill.trim()) return;
+  const at = t.value.indexOf('___'); if(at >= 0) setTimeout(() => t.setSelectionRange(at, at + 3), 0);
+});
 function dpSaveCurrentStep(){
   if(!dpSession || dpMode!=='session') return;
   const step=dpCurrentStep();
@@ -9112,7 +9153,7 @@ function dpSaveCurrentStep(){
   // Regular fields
   (step.fields||[]).forEach(f => {
     const el=document.getElementById('dp-field-'+f.key);
-    if(el) data[f.key] = el.value;
+    if(el) data[f.key] = taOwnValue(el);
   });
   // Meditation questions — every mode's keys, so switching modes never drops
   // what you wrote (and so a new mode can't be added without being saved).
@@ -9947,7 +9988,7 @@ function renderDPStep(){
       return `<div class="dp-field-row">
         <div class="pl-field-label" style="color:${step.color}">${esc(f.label)}</div>
         ${(step.fields||[]).length > 1 ? fieldGuideHTML(f.focusPrompt, `dp-field-${f.key}`) : ''}
-        ${(ta => f.key === 'carry' ? ta : pmWrap(`${step.key}.${f.key}`, saved[f.key], ta))(`<textarea id="dp-field-${f.key}" class="pl-textarea" placeholder="${esc(f.placeholder||'')}"${fpAttr}>${escTa(saved[f.key]||'')}</textarea>`)}
+        ${((pre) => (ta => f.key === 'carry' ? ta : pmWrap(`${step.key}.${f.key}`, saved[f.key] || pre, ta))(`<textarea id="dp-field-${f.key}" class="pl-textarea" placeholder="${esc(f.placeholder||'')}"${fpAttr}${pre ? ` data-prefill="${escTa(pre).replace(/"/g,'&quot;')}"` : ''}>${escTa(saved[f.key]||pre)}</textarea>`))(String(saved[f.key]||'').trim() ? '' : dpPrefill(step.key, f.key))}
         ${helperRow(`dp-field-${f.key}`, { chips: starterChips, lib: libCat, cryOut: stepIsPrayerMode, cards: !!f.showCardsButton, attrs: f.key === 'psalmprayer' || step.key === 'wordprayer' || step.key === 'contemplation', exam: f.key === 'dayconfession' || step.key === 'wordprayer', teach: f.key === 'peopleprayed' || f.key === 'heartneeds' || step.key === 'freeprayer' || step.key === 'wordprayer' })}
         ${cardsBtn ? '' : ''}
       </div>`;
