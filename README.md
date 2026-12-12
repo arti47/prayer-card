@@ -33,7 +33,7 @@ Supporting touches throughout: a 9-need **Needs of the Heart** chart, a 3-level 
 Your data is **local-only**:
 
 - **No accounts.** No sign-up, login, or email.
-- **No servers.** Your prayers, story cards, and reflections never leave your device.
+- **No servers.** Your prayers, story cards, and reflections never leave your device. The one exception is optional: if you turn on **Reminders**, a small reminder server (`push/`, which you host yourself) keeps your phone’s push address and chosen times — nothing you write.
 - **No tracking.** No analytics, telemetry, or tracking cookies.
 - **No third parties.** No fonts or scripts loaded from CDNs — the whole app is one file.
 

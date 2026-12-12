@@ -4,7 +4,7 @@
 //   • Other static assets → cache-first.
 // Bump CACHE_NAME whenever you want all clients to refresh their cached app shell.
 
-const CACHE_NAME = 'prayer-journal-v8';
+const CACHE_NAME = 'prayer-journal-v9';
 const BIBLE_BOOKS = [
   'Bible_01_Genesis','Bible_02_Exodus','Bible_03_Leviticus','Bible_04_Numbers','Bible_05_Deuteronomy',
   'Bible_06_Joshua','Bible_07_Judges','Bible_08_Ruth','Bible_09_I_Samuel','Bible_10_II_Samuel',
@@ -98,4 +98,23 @@ self.addEventListener('fetch', (event) => {
       }));
     })
   );
+});
+
+// Reminders: the server sends an empty push at the times you chose; we show the
+// same quiet words every time and open today's line when tapped.
+self.addEventListener('push', (event) => {
+  event.waitUntil(self.registration.showNotification('Prayer Journal', {
+    body: '✦ Return to your line.',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    tag: 'carry-reminder',
+    data: { url: './#carry' }
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if ('focus' in c) { c.postMessage({ type: 'OPEN_CARRY' }); return c.focus(); } }
+    return self.clients.openWindow('./#carry');
+  }));
 });
