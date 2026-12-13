@@ -862,6 +862,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-13** — Reminder layout, settled: iPhone adds *from Prayer* under every web-app reminder title whatever it is (the *Prayer* title test proved it), so the reminder now reads *✦ 2 John 1:9b* / *from Prayer* / *Return to your line.* (no line → title *✦ Return to your line* alone). Owner's choice. SW v15.
+
 - **2026-12-13** — Reminder layout: titled *Prayer* (the Home Screen name, so iPhone shouldn't add its *from Prayer* line) with one line beneath, *✦ Return to your line · 2 John 1:9b*. Owner found the three bold lines ugly. SW v14.
 
 - **2026-12-13** — Reminders show only the line's reference (*John 15:4a*; *Yesterday · …*), not the verse — a long verse was cut off in the banner. Owner's choice. SW v13.
