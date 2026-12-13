@@ -13118,7 +13118,7 @@ function searchWeeklyFor(word){
 // words, "✦ Return to your line." — sent by a small server (push/worker.js) that
 // keeps only this phone's push address, times, days and time zone. Nothing written
 // is sent. On iPhone, web push works only in the Home Screen app.
-const REMINDER_SERVER = '';   // the Worker's URL, e.g. https://prayer-reminders.NAME.workers.dev — see push/README.md
+const REMINDER_SERVER = 'https://prayer-card.taiyao-chan.workers.dev';   // the Worker's URL, e.g. https://prayer-reminders.NAME.workers.dev — see push/README.md
 const REM_DAYS = ['S','M','T','W','T','F','S'];
 function remLoad(){ try { const r = JSON.parse(localStorage.getItem('reminders')); if(r && Array.isArray(r.times)) return r; } catch(e){} return { on:false, times:['12:30'], days:[0,1,2,3,4,5,6] }; }
 function remSave(r){ safeSetItem('reminders', JSON.stringify(r)); }
