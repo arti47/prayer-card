@@ -4,7 +4,7 @@
 //   • Other static assets → cache-first.
 // Bump CACHE_NAME whenever you want all clients to refresh their cached app shell.
 
-const CACHE_NAME = 'prayer-journal-v15';
+const CACHE_NAME = 'prayer-journal-v16';
 const BIBLE_BOOKS = [
   'Bible_01_Genesis','Bible_02_Exodus','Bible_03_Leviticus','Bible_04_Numbers','Bible_05_Deuteronomy',
   'Bible_06_Joshua','Bible_07_Judges','Bible_08_Ruth','Bible_09_I_Samuel','Bible_10_II_Samuel',
@@ -126,13 +126,20 @@ async function reminderBody() {
   } catch (e) {}
   return '';
 }
+// The last line follows the hour (the same hours as Pray now). Owner's wording.
+function hourWords() {
+  const h = new Date().getHours();
+  if (h >= 4 && h < 12) return 'Carry it into the day.';
+  if (h >= 12 && h < 17) return 'Return to it for a moment.';
+  return 'Rest in it tonight.';
+}
 // iPhone always adds a "from Prayer" line under the title of a Home Screen web
 // app's reminder (tested 2026-12-13; it can't be removed). So the three lines
 // read as a note: the verse, who it's from, what to do.
 self.addEventListener('push', (event) => {
   event.waitUntil(reminderBody().then(ref => self.registration.showNotification(
     ref ? '✦ ' + ref : '✦ Return to your line', {
-    body: ref ? 'Return to your line.' : '',
+    body: ref ? hourWords() : '',
     icon: './icon-192.png',
     badge: './icon-192.png',
     tag: 'carry-reminder',

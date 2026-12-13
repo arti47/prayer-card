@@ -862,6 +862,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-13** — Reminder's last line follows the hour (`hourWords`, Pray now's hours): *Carry it into the day.* (4am–noon) · *Return to it for a moment.* (noon–5pm) · *Rest in it tonight.* (5pm–4am). Owner's choice. SW v16.
+
 - **2026-12-13** — Reminder layout, settled: iPhone adds *from Prayer* under every web-app reminder title whatever it is (the *Prayer* title test proved it), so the reminder now reads *✦ 2 John 1:9b* / *from Prayer* / *Return to your line.* (no line → title *✦ Return to your line* alone). Owner's choice. SW v15.
 
 - **2026-12-13** — Reminder layout: titled *Prayer* (the Home Screen name, so iPhone shouldn't add its *from Prayer* line) with one line beneath, *✦ Return to your line · 2 John 1:9b*. Owner found the three bold lines ugly. SW v14.
