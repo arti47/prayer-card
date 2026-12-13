@@ -13144,21 +13144,30 @@ function renderReminders(){
     <p class="appearance-label">On</p>
     <div class="rem-days" role="group" aria-label="Days">${REM_DAYS.map((d, i) => `<button type="button" class="rem-day${r.days.includes(i) ? ' on' : ''}" aria-pressed="${r.days.includes(i)}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]}" onclick="remToggleDay(${i})">${d}</button>`).join('')}</div>
     ${r.on ? '<button type="button" class="btn btn-secondary rem-test" onclick="remTest()">Send one now</button>' : ''}
+    ${_remLastErr ? `<p class="hint rem-err">Last try: ${esc(_remLastErr)}</p>` : ''}
     <p class="hint" style="margin-top:8px">When on, the reminder server keeps this phone’s push address and your times, days and time zone — nothing you write.</p>`;
   hydrateIcons && hydrateIcons(el);
 }
 function remB64ToBytes(s){ s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
 async function remPost(path, body){
-  const res = await fetch(REMINDER_SERVER.replace(/\/+$/, '') + path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
-  if(!res.ok) throw new Error('server ' + res.status);
-  return res.json();
+  let res;
+  try { res = await fetch(REMINDER_SERVER.replace(/\/+$/, '') + path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); }
+  catch(e){ const er = new Error('no answer from the server (blocked or offline)'); er.step = path; throw er; }
+  let data = null; const txt = await res.text(); try { data = JSON.parse(txt); } catch(e){}
+  if(!res.ok || !data){ const er = new Error(`server said ${res.status}${data && data.error ? ' · ' + data.error : (!data ? ' · not the reminder server' : '')}`); er.step = path; throw er; }
+  return data;
 }
+// What went wrong, in a line short enough to screenshot.
+function remWhy(e){ const step = e && e.step ? e.step.replace('/', '') : 'push'; const msg = (e && (e.message || e.name)) || 'unknown'; return `${step}: ${msg}`; }
+function remFail(e){ _remLastErr = remWhy(e); showToast('Couldn’t set up reminders — details are under Reminders.'); renderReminders(); }
+let _remLastErr = '';
 async function remSubscription(create){
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if(!sub && create){
     const { key } = await remPost('/key');
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: remB64ToBytes(key) });
+    try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: remB64ToBytes(key) }); }
+    catch(e){ e.step = '/subscribe-on-phone'; throw e; }
   }
   return sub;
 }
@@ -13168,14 +13177,14 @@ async function remSync(){
   await remPost('/subscribe', { endpoint: sub.endpoint, times: r.times, days: r.days, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
 }
 let _remTimer = null;
-function remSyncSoon(){ clearTimeout(_remTimer); _remTimer = setTimeout(() => remSync().catch(() => showToast('Couldn’t reach the reminder server — try again later.')), 600); }
+function remSyncSoon(){ clearTimeout(_remTimer); _remTimer = setTimeout(() => remSync().catch(remFail), 600); }
 async function remToggle(on){
   const r = remLoad();
   if(on){
     const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     if(perm !== 'granted'){ r.on = false; remSave(r); renderReminders(); return; }
     r.on = true; remSave(r);
-    try { await remSync(); showToast('Reminders on'); } catch(e){ r.on = false; remSave(r); showToast('Couldn’t reach the reminder server — try again later.'); }
+    try { await remSync(); _remLastErr = ''; showToast('Reminders on'); } catch(e){ r.on = false; remSave(r); remFail(e); return; }
   } else {
     r.on = false; remSave(r);
     try { const sub = await remSubscription(false); if(sub){ await remPost('/unsubscribe', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch(e){}
@@ -13189,7 +13198,7 @@ function remRemoveTime(i){ const r = remLoad(); if(r.times.length <= 1) return; 
 function remToggleDay(i){ const r = remLoad(); r.days = r.days.includes(i) ? r.days.filter(d => d !== i) : [...r.days, i].sort(); if(!r.days.length) r.days = [i]; remSave(r); renderReminders(); remSyncSoon(); }
 async function remTest(){
   try { const sub = await remSubscription(true); const res = await remPost('/test', { endpoint: sub.endpoint }); showToast(res.ok ? 'Sent — it should arrive in a moment' : 'The push service didn’t accept it'); }
-  catch(e){ showToast('Couldn’t reach the reminder server — try again later.'); }
+  catch(e){ remFail(e); }
 }
 // Tapping a reminder opens the app on today's line.
 function openCarryFromReminder(){

@@ -861,6 +861,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-13** — Reminders: when setup fails, the Reminders section now shows *Last try: {step}: {reason}* (`remFail`, `remWhy`, `_remLastErr`) — e.g. *key: server said 403 · origin*, *key: server said 200 · not the reminder server*, *subscribe-on-phone: …*, *no answer from the server* — instead of one generic message. Owner's first try on iPhone failed; this is to find out which step.
+
 - **2026-12-13** — Reminders connected: the owner deployed the Worker (`prayer-card.taiyao-chan.workers.dev`) and `REMINDER_SERVER` now points to it. Not reachable from the build environment, so the first real test is *Send one now* on the iPhone.
 
 - **2026-12-13** — Reminder server setup made phone-friendly: `push/wrangler.jsonc` (KV `SUBS` auto-provisioned, every-minute cron, `APP_ORIGIN`) so the **Deploy to Cloudflare** link in `push/README.md` deploys it with no code to paste; manual steps kept as a fallback. Removed a test-only named export from `worker.js` that Cloudflare could reject. Config checked with `wrangler deploy --dry-run`.
