@@ -862,6 +862,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-13** — Reminder tap, second fix (still nothing on the owner's iPhone). iOS can ignore `focus()` on a backgrounded app, skip `notificationclick` when the app is open, and open the start page instead of `#carry`. Now on iPhone the worker calls `openWindow` at once (before awaiting anything) and also leaves a note in the `carry-open-flag` cache; the page reads it on load and whenever it comes to the front (`checkCarryFlag`, 15-minute limit) and opens today's line. Other platforms unchanged. SW v11.
+
 - **2026-12-13** — Fix: **tapping a reminder didn't open the app** on the owner's iPhone. The service worker's `notificationclick` gave up when bringing an open window forward failed, and opened a relative URL. It now tries each window, and otherwise always opens the app at its full address (`new URL('./#carry', registration.scope)`). Tested in Node for app closed / focus refused / app open. SW v10.
 
 - **2026-12-13** — Reminders working on the owner's iPhone. Added *Every day · Weekdays · Weekends* shortcuts above the day buttons (`remSetDays`), and made the times look editable (pen mark, *Tap a time to change it*; tapping opens the iPhone's time wheel). Audit 20/20.

@@ -4,7 +4,7 @@
 //   • Other static assets → cache-first.
 // Bump CACHE_NAME whenever you want all clients to refresh their cached app shell.
 
-const CACHE_NAME = 'prayer-journal-v10';
+const CACHE_NAME = 'prayer-journal-v11';
 const BIBLE_BOOKS = [
   'Bible_01_Genesis','Bible_02_Exodus','Bible_03_Leviticus','Bible_04_Numbers','Bible_05_Deuteronomy',
   'Bible_06_Joshua','Bible_07_Judges','Bible_08_Ruth','Bible_09_I_Samuel','Bible_10_II_Samuel',
@@ -52,7 +52,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== 'carry-open-flag').map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -112,11 +112,31 @@ self.addEventListener('push', (event) => {
     requireInteraction: false
   }));
 });
+// Tapping a reminder. iPhone is the hard case: it may ignore focus() on a
+// backgrounded app, may not fire this at all when the app is open, and may
+// load the app's start page instead of the address given. So, first, leave a
+// note in storage that the page reads whenever it opens or comes to the front
+// ("open today's line"); then ask iOS to open the app straight away, before
+// anything else is awaited (it only allows this right after the tap).
+const CARRY_FLAG_CACHE = 'carry-open-flag';
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  // Full address of the app at today's line (a relative one can fail on iPhone).
   const url = new URL('./#carry', self.registration.scope).href;
+  const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent) ||
+    (/Macintosh/.test(self.navigator.userAgent) && self.navigator.maxTouchPoints > 1);
+  const flag = caches.open(CARRY_FLAG_CACHE)
+    .then(c => c.put('./__open-carry', new Response(String(Date.now()))))
+    .catch(() => {});
+  if (ios) {
+    const opening = self.clients.openWindow(url).catch(() => null);
+    event.waitUntil(Promise.all([flag, opening, (async () => {
+      const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of list) { try { c.postMessage({ type: 'OPEN_CARRY' }); } catch (e) {} }
+    })()]));
+    return;
+  }
   event.waitUntil((async () => {
+    await flag;
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of list) {
       try { await c.focus(); c.postMessage({ type: 'OPEN_CARRY' }); return; } catch (e) { /* try the next, then open fresh */ }

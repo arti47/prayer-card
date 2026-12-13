@@ -13216,6 +13216,20 @@ function openCarryFromReminder(){
 if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if(e.data && e.data.type === 'OPEN_CARRY') openCarryFromReminder(); });
 (function(){ const go = () => { if(location.hash === '#carry'){ history.replaceState(null, '', location.pathname + location.search); openCarryFromReminder(); } };
   if(document.readyState === 'complete') setTimeout(go, 0); else window.addEventListener('load', () => setTimeout(go, 0)); })();
+// A tapped reminder leaves a note in storage (sw.js), because iPhone may open the
+// app on its start page rather than at #carry. Read it on open and whenever the
+// app comes to the front; a note older than 15 minutes is ignored.
+async function checkCarryFlag(){
+  try {
+    if(!('caches' in window)) return;
+    const c = await caches.open('carry-open-flag');
+    const r = await c.match('./__open-carry'); if(!r) return;
+    const t = Number(await r.text()); await c.delete('./__open-carry');
+    if(Date.now() - t < 15 * 60 * 1000) openCarryFromReminder();
+  } catch(e){}
+}
+if(document.readyState === 'complete') setTimeout(checkCarryFlag, 0); else window.addEventListener('load', () => setTimeout(checkCarryFlag, 0));
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') setTimeout(checkCarryFlag, 50); });
 function openSettings(pane){
   renderInstallBlock(); renderReminders(); applyTheme(); applyTextSize(); renderPalettePicker(); populateObsidianFields();
   const t = document.getElementById('bible-fab-toggle'); if(t) t.checked = bibleFabEnabled();
