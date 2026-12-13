@@ -48,6 +48,7 @@ Prayer App/
 ├── tools/ux_audit.js, tools/persona_sim.js ← ease-of-use checks (Playwright; serve on :8899)
 ├── tools/link_check.js ← taps every control on ~90 screens and sheets; flags ones that do nothing or error
 │                         (node tools/link_check.js [name filter | 0-15 range]; run ranges in parallel)
+├── wrangler.jsonc     ← Cloudflare build config at the root: the owner's Worker (prayer-card) builds this repo and runs push/worker.js
 ├── push/worker.js, wrangler.jsonc, README.md ← optional reminder server (Cloudflare Worker; one-tap Deploy to Cloudflare) + setup steps
 ├── bible/             ← 66 markdown files, one per book (full ESV text), plus
 │                         sections.json (reading-plan passage starts, from the BSB).
@@ -860,6 +861,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 ## 8. Changelog
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
+
+- **2026-12-13** — Reminder server, fixed at the source: the owner's Cloudflare Worker builds `arti47/prayer-card` from the root and, finding no config, published the whole app as static files (so `/key` was the app). Added a root `wrangler.jsonc` (name `prayer-card`, `main: push/worker.js`, KV `SUBS`, every-minute cron, `APP_ORIGIN`), so every push to `main` now redeploys the reminder server. The Worker also accepts `APP_ORIGIN` with a trailing slash. Checked with `wrangler deploy --dry-run` and the Node tests.
 
 - **2026-12-13** — Reminder server: the owner's Worker (`prayer-card`) answered `/key` with a blank page — Cloudflare had built the repository root, not `push/`. `push/wrangler.jsonc` renamed to `prayer-card` (Workers Builds wants the config name to match the Worker), and `push/README.md` gained the fix: Settings → Build → Root directory `push` → redeploy.
 

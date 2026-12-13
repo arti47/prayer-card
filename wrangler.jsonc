@@ -1,0 +1,14 @@
+// Cloudflare builds this repository (Workers & Pages → prayer-card, root directory "/").
+// Without this file it published the whole app as static files. With it, the Worker is
+// only the reminder server in push/worker.js — see push/README.md. GitHub Pages ignores it.
+{
+  "name": "prayer-card",
+  "main": "push/worker.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "kv_namespaces": [
+    { "binding": "SUBS" }
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "APP_ORIGIN": "https://arti47.github.io" }
+}

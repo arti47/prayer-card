@@ -16,7 +16,8 @@ const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|googleapis\.com
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
-    const allowed = env.APP_ORIGIN && origin === env.APP_ORIGIN;
+    const appOrigin = String(env.APP_ORIGIN || '').replace(/\/+$/, '');
+    const allowed = appOrigin && origin === appOrigin;
     const cors = allowed ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' } : {};
     const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', ...cors } });
     if (req.method === 'OPTIONS') return new Response(null, { status: allowed ? 204 : 403, headers: cors });
@@ -121,7 +122,7 @@ async function vapidHeader(env, endpoint) {
   const v = await vapid(env);
   const key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const enc = o => b64url(new TextEncoder().encode(JSON.stringify(o)));
-  const unsigned = `${enc({ typ: 'JWT', alg: 'ES256' })}.${enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.APP_ORIGIN })}`;
+  const unsigned = `${enc({ typ: 'JWT', alg: 'ES256' })}.${enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: String(env.APP_ORIGIN || '').replace(/\/+$/, '') })}`;
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned)));
   return `vapid t=${unsigned}.${b64url(sig)}, k=${v.pub}`;
 }
