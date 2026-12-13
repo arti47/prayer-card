@@ -4,7 +4,7 @@
 //   • Other static assets → cache-first.
 // Bump CACHE_NAME whenever you want all clients to refresh their cached app shell.
 
-const CACHE_NAME = 'prayer-journal-v13';
+const CACHE_NAME = 'prayer-journal-v14';
 const BIBLE_BOOKS = [
   'Bible_01_Genesis','Bible_02_Exodus','Bible_03_Leviticus','Bible_04_Numbers','Bible_05_Deuteronomy',
   'Bible_06_Joshua','Bible_07_Judges','Bible_08_Ruth','Bible_09_I_Samuel','Bible_10_II_Samuel',
@@ -126,9 +126,12 @@ async function reminderBody() {
   } catch (e) {}
   return '';
 }
+// iPhone adds a "from {app name}" line under any title that isn't the app's own
+// Home Screen name ("Prayer"), which made three bold lines. So the title is the
+// app's name and everything else sits on one line beneath it.
 self.addEventListener('push', (event) => {
-  event.waitUntil(reminderBody().then(body => self.registration.showNotification('✦ Return to your line', {
-    body,
+  event.waitUntil(reminderBody().then(ref => self.registration.showNotification('Prayer', {
+    body: '✦ Return to your line' + (ref ? ' · ' + ref : ''),
     icon: './icon-192.png',
     badge: './icon-192.png',
     tag: 'carry-reminder',

@@ -862,6 +862,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-13** — Reminder layout: titled *Prayer* (the Home Screen name, so iPhone shouldn't add its *from Prayer* line) with one line beneath, *✦ Return to your line · 2 John 1:9b*. Owner found the three bold lines ugly. SW v14.
+
 - **2026-12-13** — Reminders show only the line's reference (*John 15:4a*; *Yesterday · …*), not the verse — a long verse was cut off in the banner. Owner's choice. SW v13.
 
 - **2026-12-13** — **Reminders show your line.** Owner confirmed a tap now opens the app, and chose (one question at a time) to make the reminder read *✦ Return to your line* with today's line and reference beneath, or *Yesterday: …* before one is chosen. The line is read on the phone from a local cache (`carry-line`), never sent to the server. Settings wording updated. SW v12.
