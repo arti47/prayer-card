@@ -16,11 +16,17 @@ days and time zone — never anything written in the app. Free tier is plenty.
    It creates the storage (`SUBS`), the every-minute timer and the
    `APP_ORIGIN` setting by itself, from [`wrangler.jsonc`](wrangler.jsonc).
 4. When it finishes, it shows the Worker's address, like
-   `https://prayer-reminders.YOURNAME.workers.dev`. **Copy it and send it to Claude**
+   `https://prayer-card.YOURNAME.workers.dev`. **Copy it and send it to Claude**
    (or set it yourself as `REMINDER_SERVER` near the Reminders code in `index.html`).
 
 After the next app update: open the Home Screen app → **Settings (gear) → Reminders**,
 turn it on, allow notifications, choose your times, and tap **Send one now**.
+
+## If the address shows a blank page
+Cloudflare built the whole app instead of this folder. In Cloudflare: **Workers & Pages →
+prayer-card → Settings → Build** → **Root directory** → type `push` → **Save** → then
+**Deployments → Retry build** (or **Redeploy**). Opening `…workers.dev/key` in Safari should
+then show `{"error":"origin"}` — that's the right answer; the app is the only site allowed in.
 
 ## Notes
 - iPhone: web push works only for the app added to the Home Screen (iOS 16.4 or later).

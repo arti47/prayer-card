@@ -861,6 +861,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-13** — Reminder server: the owner's Worker (`prayer-card`) answered `/key` with a blank page — Cloudflare had built the repository root, not `push/`. `push/wrangler.jsonc` renamed to `prayer-card` (Workers Builds wants the config name to match the Worker), and `push/README.md` gained the fix: Settings → Build → Root directory `push` → redeploy.
+
 - **2026-12-13** — Reminders: when setup fails, the Reminders section now shows *Last try: {step}: {reason}* (`remFail`, `remWhy`, `_remLastErr`) — e.g. *key: server said 403 · origin*, *key: server said 200 · not the reminder server*, *subscribe-on-phone: …*, *no answer from the server* — instead of one generic message. Owner's first try on iPhone failed; this is to find out which step.
 
 - **2026-12-13** — Reminders connected: the owner deployed the Worker (`prayer-card.taiyao-chan.workers.dev`) and `REMINDER_SERVER` now points to it. Not reachable from the build environment, so the first real test is *Send one now* on the iPhone.

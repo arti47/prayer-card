@@ -2,7 +2,7 @@
 // button in push/README.md, so nothing has to be pasted or set by hand:
 // the KV namespace is created automatically and the cron runs every minute.
 {
-  "name": "prayer-reminders",
+  "name": "prayer-card",
   "main": "worker.js",
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
