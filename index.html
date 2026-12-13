@@ -8816,6 +8816,30 @@ function carryPrevious(){
   }
   return null;
 }
+// For the reminder: the last fortnight's lines, kept in this phone's own storage
+// (a Cache the service worker can read). The worker shows today's line in the
+// reminder, or the most recent earlier one — read on the phone, never sent to
+// the reminder server, which only says "now".
+function carryReminderText(c){
+  const lp = carryLineParts(c.line);
+  let ref = lp.ref;
+  if(!ref && c.passage){ const head = c.passage.split(/\s+[—–-]\s+/)[0].trim(); if(parseScriptureRef(head)) ref = head; }
+  let text = lp.text; if(text.length > 170) text = text.slice(0,170).replace(/\s+\S*$/,'') + '…';
+  return ref ? text + ' — ' + ref : text;
+}
+async function syncCarryForReminders(){
+  try {
+    if(!('caches' in window) || !remLoad().on) return;
+    const days = {}, d = new Date();
+    for(let i = 0; i <= 14; i++){
+      const c = carryForDay(dateKey(d));
+      if(c.line) days[c.key] = carryReminderText(c);
+      d.setDate(d.getDate() - 1);
+    }
+    const cache = await caches.open('carry-line');
+    await cache.put('./__carry-lines', new Response(JSON.stringify({ days }), { headers: { 'Content-Type': 'application/json' } }));
+  } catch(e){}
+}
 function carryUpdate(key, fn){ const l = loadCarryLog(); l[key] = l[key] || { notes: [] }; fn(l[key]); saveCarryLog(l); }
 // "John 15:5 — I am the vine…" → the reference, tappable; prose → a short excerpt.
 // The line as stored may already carry its own quote marks and reference
@@ -8890,7 +8914,7 @@ function carrySourceHTML(key){
   const plan = DP_PLANS[s.plan];
   return `<button type="button" class="carry-from" onclick="event.stopPropagation();viewDailySession('${s.id}')" aria-label="Open the ${esc(plan?.title||'Daily Prayer')} session">${ICON[plan?.icon]||ICON.sun}${esc(plan?.title||'Daily Prayer')} ›</button>`;
 }
-function refreshCarryCards(){ document.querySelectorAll('.carry-slot').forEach(el => { el.innerHTML = carryCardHTML(); }); if(document.getElementById('modal-carry')?.classList.contains('open') && _carrySheet==='sit') carrySitRender(); }
+function refreshCarryCards(){ syncCarryForReminders(); document.querySelectorAll('.carry-slot').forEach(el => { el.innerHTML = carryCardHTML(); }); if(document.getElementById('modal-carry')?.classList.contains('open') && _carrySheet==='sit') carrySitRender(); }
 
 // ── Sit with it: today's line, a way to read it slowly, and the day's notes ──
 // Emphasize: tap a word to lean on it (the technique, done on your line itself).
@@ -8906,7 +8930,7 @@ function sheetNotesHTML(c){
   }).join('')}</div>`;
 }
 function csRerender(){ if(_carrySheet==='sit') carrySitRender(); else if(_carrySheet==='hist') carryHistList(); refreshCarryCardsOnly(); }
-function refreshCarryCardsOnly(){ document.querySelectorAll('.carry-slot').forEach(el => { el.innerHTML = carryCardHTML(); }); }
+function refreshCarryCardsOnly(){ syncCarryForReminders(); document.querySelectorAll('.carry-slot').forEach(el => { el.innerHTML = carryCardHTML(); }); }
 function csEditStart(key,id){ _csEdit={key,id}; if(_carrySheet==='hist') _chOpenKeys.add(key); csRerender(); setTimeout(()=>{ const t=document.getElementById('cs-edit-input'); if(t){ t.focus(); t.setSelectionRange(t.value.length,t.value.length); } },30); }
 function csEditCancel(){ _csEdit=null; csRerender(); }
 function csEditSave(){
@@ -13134,7 +13158,7 @@ function remStandalone(){ return window.matchMedia('(display-mode: standalone)')
 function renderReminders(){
   const el = document.getElementById('reminders-block'); if(!el) return;
   const r = remLoad();
-  const intro = '<p style="font-size:.84rem">A quiet nudge to come back to your line through the day — always the same words: <em>“✦ Return to your line.”</em> Off unless you turn it on.</p>';
+  const intro = '<p style="font-size:.84rem">A quiet nudge to come back to your line through the day: <em>“✦ Return to your line”</em>, with the line you’re carrying beneath it (or your latest one, if you haven’t chosen today’s yet). Off unless you turn it on.</p>';
   if(!REMINDER_SERVER){ el.innerHTML = intro + '<p class="hint">Reminders aren’t set up on this copy of the app yet.</p>'; return; }
   if(!remSupported() || (remIOS() && !remStandalone())){
     el.innerHTML = intro + `<p class="hint">${remIOS() ? 'On iPhone, add the app to your Home Screen first (see <em>Install on your phone</em>), open it from there, then turn reminders on here.' : 'This browser can’t show reminders.'}</p>`; return;
@@ -13178,7 +13202,7 @@ async function remSubscription(create){
   }
   return sub;
 }
-async function remSync(){
+async function remSync(){ syncCarryForReminders();
   const r = remLoad(); if(!r.on || !REMINDER_SERVER) return;
   const sub = await remSubscription(true);
   await remPost('/subscribe', { endpoint: sub.endpoint, times: r.times, days: r.days, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
@@ -13230,6 +13254,9 @@ async function checkCarryFlag(){
 }
 if(document.readyState === 'complete') setTimeout(checkCarryFlag, 0); else window.addEventListener('load', () => setTimeout(checkCarryFlag, 0));
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') setTimeout(checkCarryFlag, 50); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') syncCarryForReminders(); });
+window.addEventListener('pagehide', () => syncCarryForReminders());
+if(document.readyState === 'complete') setTimeout(syncCarryForReminders, 500); else window.addEventListener('load', () => setTimeout(syncCarryForReminders, 500));
 function openSettings(pane){
   renderInstallBlock(); renderReminders(); applyTheme(); applyTextSize(); renderPalettePicker(); populateObsidianFields();
   const t = document.getElementById('bible-fab-toggle'); if(t) t.checked = bibleFabEnabled();

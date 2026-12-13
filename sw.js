@@ -4,7 +4,7 @@
 //   • Other static assets → cache-first.
 // Bump CACHE_NAME whenever you want all clients to refresh their cached app shell.
 
-const CACHE_NAME = 'prayer-journal-v11';
+const CACHE_NAME = 'prayer-journal-v12';
 const BIBLE_BOOKS = [
   'Bible_01_Genesis','Bible_02_Exodus','Bible_03_Leviticus','Bible_04_Numbers','Bible_05_Deuteronomy',
   'Bible_06_Joshua','Bible_07_Judges','Bible_08_Ruth','Bible_09_I_Samuel','Bible_10_II_Samuel',
@@ -52,7 +52,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== 'carry-open-flag').map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== 'carry-open-flag' && k !== 'carry-line').map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -102,15 +102,39 @@ self.addEventListener('fetch', (event) => {
 
 // Reminders: the server sends an empty push at the times you chose; we show the
 // same quiet words every time and open today's line when tapped.
+// Every push is the same empty "now" from the reminder server. The words come
+// from this phone: today's line (or the latest of the past fortnight), which
+// the app keeps in the 'carry-line' cache. Nothing written leaves the phone.
+function dayKey(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+async function reminderBody() {
+  try {
+    const c = await caches.open('carry-line');
+    const r = await c.match('./__carry-lines'); if (!r) return '';
+    const days = (await r.json()).days || {};
+    const d = new Date();
+    for (let i = 0; i <= 14; i++) {
+      const line = days[dayKey(d)];
+      if (line) {
+        if (i === 0) return line;
+        const when = i === 1 ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long' });
+        return when + ': ' + line;
+      }
+      d.setDate(d.getDate() - 1);
+    }
+  } catch (e) {}
+  return '';
+}
 self.addEventListener('push', (event) => {
-  event.waitUntil(self.registration.showNotification('Prayer Journal', {
-    body: '✦ Return to your line.',
+  event.waitUntil(reminderBody().then(body => self.registration.showNotification('✦ Return to your line', {
+    body,
     icon: './icon-192.png',
     badge: './icon-192.png',
     tag: 'carry-reminder',
     data: { url: './#carry' },
     requireInteraction: false
-  }));
+  })));
 });
 // Tapping a reminder. iPhone is the hard case: it may ignore focus() on a
 // backgrounded app, may not fire this at all when the app is open, and may
