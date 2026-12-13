@@ -862,6 +862,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
 
+- **2026-12-13** — Fix: **tapping a reminder didn't open the app** on the owner's iPhone. The service worker's `notificationclick` gave up when bringing an open window forward failed, and opened a relative URL. It now tries each window, and otherwise always opens the app at its full address (`new URL('./#carry', registration.scope)`). Tested in Node for app closed / focus refused / app open. SW v10.
+
 - **2026-12-13** — Reminders working on the owner's iPhone. Added *Every day · Weekdays · Weekends* shortcuts above the day buttons (`remSetDays`), and made the times look editable (pen mark, *Tap a time to change it*; tapping opens the iPhone's time wheel). Audit 20/20.
 
 - **2026-12-13** — Reminder server, fixed at the source: the owner's Cloudflare Worker builds `arti47/prayer-card` from the root and, finding no config, published the whole app as static files (so `/key` was the app). Added a root `wrangler.jsonc` (name `prayer-card`, `main: push/worker.js`, KV `SUBS`, every-minute cron, `APP_ORIGIN`), so every push to `main` now redeploys the reminder server. The Worker also accepts `APP_ORIGIN` with a trailing slash. Checked with `wrangler deploy --dry-run` and the Node tests.

@@ -4,7 +4,7 @@
 //   • Other static assets → cache-first.
 // Bump CACHE_NAME whenever you want all clients to refresh their cached app shell.
 
-const CACHE_NAME = 'prayer-journal-v9';
+const CACHE_NAME = 'prayer-journal-v10';
 const BIBLE_BOOKS = [
   'Bible_01_Genesis','Bible_02_Exodus','Bible_03_Leviticus','Bible_04_Numbers','Bible_05_Deuteronomy',
   'Bible_06_Joshua','Bible_07_Judges','Bible_08_Ruth','Bible_09_I_Samuel','Bible_10_II_Samuel',
@@ -108,13 +108,19 @@ self.addEventListener('push', (event) => {
     icon: './icon-192.png',
     badge: './icon-192.png',
     tag: 'carry-reminder',
-    data: { url: './#carry' }
+    data: { url: './#carry' },
+    requireInteraction: false
   }));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) { if ('focus' in c) { c.postMessage({ type: 'OPEN_CARRY' }); return c.focus(); } }
-    return self.clients.openWindow('./#carry');
-  }));
+  // Full address of the app at today's line (a relative one can fail on iPhone).
+  const url = new URL('./#carry', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      try { await c.focus(); c.postMessage({ type: 'OPEN_CARRY' }); return; } catch (e) { /* try the next, then open fresh */ }
+    }
+    try { await self.clients.openWindow(url); } catch (e) {}
+  })());
 });
