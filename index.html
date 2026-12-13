@@ -758,6 +758,12 @@
   .rem-time input[type=time] { border: none; background: transparent; color: var(--text); font-family: var(--serif); font-size: 16px; min-height: 44px; padding: 0; width: auto; margin: 0; }
   .rem-x { background: none; border: none; color: var(--text3); min-width: 44px; min-height: 44px; font-size: .9rem; cursor: pointer; }
   .rem-add { background: none; border: 1px dashed var(--border); border-radius: var(--radius-sm); color: var(--accent); font-family: var(--serif); font-style: italic; min-height: 44px; padding: 0 14px; cursor: pointer; }
+  .rem-tip { font-style: italic; font-size: .82em; color: var(--text3); margin-left: 6px; font-weight: 400; }
+  .rem-pen { display: inline-flex; color: var(--accent); margin-right: 2px; }
+  .rem-pen svg { width: 15px; height: 15px; }
+  .rem-presets { display: flex; gap: 6px; margin: 2px 0 8px; }
+  .rem-preset { flex: 1 1 0; min-width: 0; white-space: nowrap; min-height: 44px; padding: 0 6px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-family: var(--serif); font-size: .95rem; cursor: pointer; }
+  .rem-preset.on { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   .rem-days { display: flex; gap: 5px; margin: 4px 0 12px; }
   .rem-day { flex: 1 1 0; min-width: 0; max-width: 48px; height: 44px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-family: var(--sans); font-weight: 600; cursor: pointer; }
   .rem-day.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
@@ -13138,10 +13144,11 @@ function renderReminders(){
     <label class="switch-row"><span><span data-ico="bell"></span>&#8202;Remind me to return to my line</span>
       <span class="switch"><input type="checkbox" id="rem-toggle" ${r.on ? 'checked' : ''} ${denied ? 'disabled' : ''} onchange="remToggle(this.checked)"><span class="switch-knob"></span></span></label>
     ${denied ? '<p class="hint">Notifications are turned off for this app in your phone’s Settings. Turn them on there first.</p>' : ''}
-    <p class="appearance-label">At</p>
-    <div class="rem-times">${r.times.map((t, i) => `<span class="rem-time"><input type="time" value="${esc(t)}" aria-label="Reminder time ${i + 1}" onchange="remSetTime(${i}, this.value)">${r.times.length > 1 ? `<button type="button" class="rem-x" aria-label="Remove this time" onclick="remRemoveTime(${i})">✕</button>` : ''}</span>`).join('')}
+    <p class="appearance-label">At <em class="rem-tip">Tap a time to change it</em></p>
+    <div class="rem-times">${r.times.map((t, i) => `<span class="rem-time"><span class="rem-pen" aria-hidden="true">${ICON.pen}</span><input type="time" value="${esc(t)}" aria-label="Reminder time ${i + 1}" onchange="remSetTime(${i}, this.value)">${r.times.length > 1 ? `<button type="button" class="rem-x" aria-label="Remove this time" onclick="remRemoveTime(${i})">✕</button>` : ''}</span>`).join('')}
       ${r.times.length < 3 ? '<button type="button" class="rem-add" onclick="remAddTime()">＋ Add a time</button>' : ''}</div>
     <p class="appearance-label">On</p>
+    <div class="rem-presets" role="group" aria-label="Quick choice of days">${[['Every day',[0,1,2,3,4,5,6]],['Weekdays',[1,2,3,4,5]],['Weekends',[0,6]]].map(([l, d]) => `<button type="button" class="rem-preset${String(r.days) === String(d) ? ' on' : ''}" aria-pressed="${String(r.days) === String(d)}" onclick="remSetDays([${d}])">${l}</button>`).join('')}</div>
     <div class="rem-days" role="group" aria-label="Days">${REM_DAYS.map((d, i) => `<button type="button" class="rem-day${r.days.includes(i) ? ' on' : ''}" aria-pressed="${r.days.includes(i)}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]}" onclick="remToggleDay(${i})">${d}</button>`).join('')}</div>
     ${r.on ? '<button type="button" class="btn btn-secondary rem-test" onclick="remTest()">Send one now</button>' : ''}
     ${_remLastErr ? `<p class="hint rem-err">Last try: ${esc(_remLastErr)}</p>` : ''}
@@ -13195,6 +13202,7 @@ async function remToggle(on){
 function remSetTime(i, v){ const r = remLoad(); if(!/^\d\d:\d\d$/.test(v)) return; r.times[i] = v; r.times = [...new Set(r.times)]; remSave(r); renderReminders(); remSyncSoon(); }
 function remAddTime(){ const r = remLoad(); if(r.times.length >= 3) return; const next = ['12:30', '17:30', '20:30'].find(t => !r.times.includes(t)) || '09:00'; r.times.push(next); remSave(r); renderReminders(); remSyncSoon(); }
 function remRemoveTime(i){ const r = remLoad(); if(r.times.length <= 1) return; r.times.splice(i, 1); remSave(r); renderReminders(); remSyncSoon(); }
+function remSetDays(d){ const r = remLoad(); r.days = d.slice().sort(); remSave(r); renderReminders(); remSyncSoon(); }
 function remToggleDay(i){ const r = remLoad(); r.days = r.days.includes(i) ? r.days.filter(d => d !== i) : [...r.days, i].sort(); if(!r.days.length) r.days = [i]; remSave(r); renderReminders(); remSyncSoon(); }
 async function remTest(){
   try { const sub = await remSubscription(true); const res = await remPost('/test', { endpoint: sub.endpoint }); showToast(res.ok ? 'Sent — it should arrive in a moment' : 'The push service didn’t accept it'); }
