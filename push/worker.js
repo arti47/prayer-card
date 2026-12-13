@@ -137,5 +137,3 @@ function b64url(bytes) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-// For tests (ignored by Cloudflare).
-export const _test = { cleanRecord, localNow, isDue, vapidHeader, vapid, runDue };

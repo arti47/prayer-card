@@ -48,7 +48,7 @@ Prayer App/
 ├── tools/ux_audit.js, tools/persona_sim.js ← ease-of-use checks (Playwright; serve on :8899)
 ├── tools/link_check.js ← taps every control on ~90 screens and sheets; flags ones that do nothing or error
 │                         (node tools/link_check.js [name filter | 0-15 range]; run ranges in parallel)
-├── push/worker.js, push/README.md ← optional reminder server (Cloudflare Worker) + setup steps
+├── push/worker.js, wrangler.jsonc, README.md ← optional reminder server (Cloudflare Worker; one-tap Deploy to Cloudflare) + setup steps
 ├── bible/             ← 66 markdown files, one per book (full ESV text), plus
 │                         sections.json (reading-plan passage starts, from the BSB).
 │                         Powers the full-Bible Scripture-lookup fallback:
@@ -152,7 +152,7 @@ To unlock full PWA: deploy the folder to GitHub Pages / Netlify / Vercel (free) 
 
 ### 🔔 Reminders (2026-12-12)
 - ✅ **A quiet nudge back to your line**, opt-in (owner's exception to §5). Settings → **Reminders**: a switch, up to three times, the days (`renderReminders`, `remToggle`, `remSync`, `remTest`; preference `reminders`). Turning on asks for notification permission, subscribes to web push with the server's key (`/key`) and sends the phone's push address + times + days + time zone (`/subscribe`); changes re-send; off unsubscribes (`/unsubscribe`). *Send one now* (`/test`). The service worker shows **Prayer Journal — ✦ Return to your line.** for every push (empty payload, so no encryption and nothing personal in transit) and a tap opens the Daily home on the Carry card (`#carry`, `OPEN_CARRY`, `openCarryFromReminder`). On iPhone the section explains it needs the Home Screen app. Hidden behind *not set up yet* until `REMINDER_SERVER` is set.
-- **Server:** `push/worker.js`, a Cloudflare Worker on a one-minute cron, KV binding `SUBS` (one `subs` record, plus the `vapid` keys it generates itself), `APP_ORIGIN` restricting callers; push hosts allow-listed; devices that return 404/410 are dropped. Setup in `push/README.md`. Tested in Node (signature verifies, due-time matching across time zones, removal on 410) and in Chromium with a stand-in server; not yet on a real iPhone.
+- **Server:** `push/worker.js`, a Cloudflare Worker on a one-minute cron, KV binding `SUBS` (one `subs` record, plus the `vapid` keys it generates itself), `APP_ORIGIN` restricting callers; push hosts allow-listed; devices that return 404/410 are dropped. Setup in `push/README.md` — one-tap *Deploy to Cloudflare* using `push/wrangler.jsonc`. Tested in Node (signature verifies, due-time matching across time zones, removal on 410) and in Chromium with a stand-in server; not yet on a real iPhone.
 
 ### 🙏 Pray now (2026-12-08)
 - ✅ **One tap to begin.** A solid button on the Daily home's sky, under *Daily Prayer*: folded hands + *Pray now · Morning* (4am–noon), *· Starter* (noon–5pm) or *· Evening* (5pm–4am) (`prayNowPlan`, `prayNowHTML`); with a draft waiting it reads *Pray now · Continue* and resumes it. Once that plan has been prayed today a quiet line beneath says *You prayed this morning.* / *afternoon* / *evening* (by when it was prayed); the button stays. The tiles below are now headed *Or choose a plan*. Accent-filled in dark mode so it reads on the night sky. With Pray mode and the reading plan, a Morning is: open the app, tap, read, pray.
@@ -860,6 +860,8 @@ If you're starting a new chat and the user asks for "what's next," check §6 —
 ## 8. Changelog
 
 Newest first. Format: `YYYY-MM-DD — what changed`.
+
+- **2026-12-13** — Reminder server setup made phone-friendly: `push/wrangler.jsonc` (KV `SUBS` auto-provisioned, every-minute cron, `APP_ORIGIN`) so the **Deploy to Cloudflare** link in `push/README.md` deploys it with no code to paste; manual steps kept as a fallback. Removed a test-only named export from `worker.js` that Cloudflare could reject. Config checked with `wrangler deploy --dry-run`.
 
 - **2026-12-12** — **Reminders** (owner's exception to §5's no-reminders rule): opt-in, off by default, up to three times a day on chosen days, always “✦ Return to your line.”, tapping opens today's line. A small Cloudflare Worker (`push/`) sends them and keeps only the push address, times, days and time zone; it needs a one-time setup in the owner's Cloudflare account (`push/README.md`), after which `REMINDER_SERVER` is set. Privacy text updated in the app and README. Audit 20/20; link check on Settings clean.
 

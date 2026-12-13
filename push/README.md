@@ -4,43 +4,39 @@ A tiny Cloudflare Worker that sends the app's reminders ("✦ Return to your lin
 at the times each phone chose. It keeps only each phone's push address, times,
 days and time zone — never anything written in the app. Free tier is plenty.
 
-You do this once. About 10 minutes; it works from a phone browser.
+## Set it up from your phone (no code to edit)
 
-## 1. Create the Worker
-1. Go to **dash.cloudflare.com** and sign up (free) or sign in.
-2. **Compute (Workers)** → **Workers & Pages** → **Create** → **Create Worker**
-   (the "Hello World" starter is fine).
-3. Name it `prayer-reminders` → **Deploy**.
-4. **Edit code**. Delete everything in the editor, then paste the whole of
-   [`worker.js`](worker.js) (on GitHub, open the file → **Raw** → select all → copy).
-5. **Deploy**.
+1. Tap this link:
 
-## 2. Give it somewhere to keep the list
-1. **Storage & Databases** → **KV** → **Create a namespace**, name it `prayer-reminders`.
-2. Back in the Worker → **Bindings** → **Add binding** → **KV namespace**.
-   - Variable name: `SUBS`
-   - Namespace: `prayer-reminders`
+   **[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/arti47/prayer-card/tree/main/push)**
 
-## 3. Tell it which site may use it
-Worker → **Settings** → **Variables and Secrets** → **Add**:
-- Type: **Text** · Name: `APP_ORIGIN` · Value: `https://arti47.github.io`
-  (the start of the app's address — no path, no trailing slash).
+2. Sign in to Cloudflare (or make a free account), and connect GitHub when it asks —
+   Cloudflare makes its own copy of this small folder in your GitHub account.
+3. Leave every setting as it is and tap **Create and deploy** (or **Deploy**).
+   It creates the storage (`SUBS`), the every-minute timer and the
+   `APP_ORIGIN` setting by itself, from [`wrangler.jsonc`](wrangler.jsonc).
+4. When it finishes, it shows the Worker's address, like
+   `https://prayer-reminders.YOURNAME.workers.dev`. **Copy it and send it to Claude**
+   (or set it yourself as `REMINDER_SERVER` near the Reminders code in `index.html`).
 
-## 4. Run it every minute
-Worker → **Settings** → **Trigger events** (or **Triggers**) → **Add** → **Cron trigger**
-→ **Every minute** (`* * * * *`).
-
-## 5. Connect the app
-Copy the Worker's address — it looks like `https://prayer-reminders.YOURNAME.workers.dev`
-— and send it to Claude (or set it yourself as `REMINDER_SERVER` near the
-Reminders code in `index.html`). After the next deploy, open the Home Screen app →
-**Settings (gear) → Reminders**, turn it on, allow notifications, pick your times,
-and tap **Send one now** to check.
+After the next app update: open the Home Screen app → **Settings (gear) → Reminders**,
+turn it on, allow notifications, choose your times, and tap **Send one now**.
 
 ## Notes
 - iPhone: web push works only for the app added to the Home Screen (iOS 16.4 or later).
 - The Worker makes its own signing keys the first time it runs and stores them in
-  the KV namespace; there is nothing secret to paste.
+  its storage; there is nothing secret to paste anywhere.
 - Turning Reminders off in the app removes the phone from the list. A phone that
   has deleted the app is removed automatically the next time a push fails.
-- Changing the app's address later? Update `APP_ORIGIN` to match.
+- If the app ever moves to a different address, change `APP_ORIGIN` in
+  `wrangler.jsonc` in your copy on GitHub (Cloudflare redeploys by itself), or in the
+  Worker's **Settings → Variables**.
+
+## If the button doesn't work (manual way, best on a computer)
+1. **Workers & Pages → Create → Create Worker**, name it `prayer-reminders`, **Deploy**.
+2. **Edit code**, replace everything with [`worker.js`](worker.js), **Deploy**.
+3. **Storage & Databases → KV → Create a namespace**; in the Worker → **Bindings →
+   Add binding → KV namespace**, variable name `SUBS`.
+4. Worker → **Settings → Variables and Secrets → Add**: Text, `APP_ORIGIN` =
+   `https://arti47.github.io`.
+5. Worker → **Settings → Trigger events → Add → Cron trigger → Every minute**.
